@@ -1,6 +1,7 @@
 .st-root { font-size: 14px; }
 [data-fx-busy] .st-row > * { min-width: 0; overflow: hidden; }
-.st-table { display: flex; flex-direction: column; gap: 3px; width: 100%; }
+/* As wide as its columns, never wider than the window. */
+.st-table { display: flex; flex-direction: column; gap: 3px; width: max-content; max-width: 100%; }
 .st-group { display: flex; flex-direction: column; width: 100%; }
 
 .st-header {
@@ -33,6 +34,9 @@
   white-space: nowrap;
 }
 .st-row.is-alt { background: rgb(var(--b-alt) / var(--b-alpha)); }
+/* A car in the pit lane steps back; its PIT figures do not. */
+.st-row.is-pit > :not(.st-pit) { opacity: 0.5; }
+.st-row { --fx-own: var(--b-accent); }
 .st-row.is-ref { background: rgb(var(--b-ref) / max(var(--b-alpha), 0.6)); }
 .st-row.is-cut { box-shadow: 0 2px 0 var(--b-bg-solid, rgb(var(--b-bg))); margin-bottom: 4px; }
 .st-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -54,13 +58,20 @@
 }
 .st-ir {
   display: inline-flex;
+  justify-self: start;
   align-items: center;
-  gap: 0.35em;
+  gap: 0.3em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   padding: 0 0.4em;
   border-radius: 0.5em;
   background: rgb(var(--b-alt) / 0.9);
 }
-.st-ir-value { min-width: 2.3em; text-align: right; }
+.st-ir-value { min-width: var(--ir-value, 4ch); text-align: right; }
+/* The arrow keeps one place in the column; the number is right-aligned after it. */
+.st-ir-change { justify-content: space-between; min-width: calc(var(--ir-change, 2ch) + 0.8em); }
+.st-ir-change .b-icon { width: 0.8em; height: 0.8em; }
+.st-gain { font-variant-numeric: tabular-nums; }
 .st-time, .st-lap { text-align: right; }
 .st-label { color: var(--b-dim); }
 .st-lap.is-stale { color: var(--b-dim); }

@@ -3,7 +3,8 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { carLogoUrl, flagUrl, useAssetTables } from '../../../racelink/src/renderer/widgets/overlays/b16a1-common/assets';
 import type { AssetTables } from '../../../racelink/src/renderer/widgets/overlays/b16a1-common/assetTables.ts';
 import { relativesColumnHasData } from '../../../racelink/src/renderer/widgets/overlays/b16a1-common/columnData.ts';
-import { alignStyle, fitBoardAttribute, fitRowAttribute, useFitBoard } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useFitBoard.ts';
+import { alignStyle, fitBoardAttribute, fitRowAttribute, useFitBoard, useViewportSize } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useFitBoard.ts';
+import { emOf, fitColumns } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/fitColumns.ts';
 import { rowKeyAttribute, useTableMotion } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useTableMotion.ts';
 import {
   AirIcon,
@@ -41,6 +42,9 @@ import { classOrOverallPlace } from '../../../racelink/src/renderer/widgets/over
 type Overlay = RacelinkOverlay<Settings>;
 type ColumnId = Settings['columns'][number]['id'];
 
+/** Columns a narrow window leaves out first, so the text keeps its size. */
+const dropOrder: readonly ColumnId[] = ['flag', 'brand', 'licence', 'number', 'rating'];
+
 const widths: Readonly<Record<ColumnId, string>> = {
   position: '1.4em',
   number: '3em',
@@ -75,8 +79,33 @@ export default function App({ overlay }: Readonly<{ overlay: Overlay }>) {
   const referenceIdx = referenceCarIdx(drivers);
   const reference = drivers.find((driver) => driver.carIdx === referenceIdx);
   const player = drivers.find((driver) => driver.isPlayer);
-  const configured = settings.columns.filter((column) => column.visible).map((column) => column.id);
-  const fit = useFitBoard(configured.join(), 10, 1);
+  const viewport = useViewportSize();
+  // The iRating pill is as wide as the longest rating and change of the field,
+  // so every row's pill is the same and nothing stretches it: no empty middle.
+  const compactRating = settings.ratingFormat === 'compact';
+  const ratings = drivers.flatMap((driver) => {
+    const iracing = driver.ext.iracing;
+    return iracing && iracing.iRating !== null ? [{ rating: iracing.iRating, change: iracing.iRatingChange }] : [];
+  });
+  const valueChars = Math.max(3, ...ratings.map((entry) => ratingText(entry.rating, compactRating).length));
+  const changes = ratings.flatMap((entry) => (entry.change === null ? [] : [Math.abs(entry.change)]));
+  const changeChars = changes.length === 0 ? 0 : Math.max(1, ...changes.map((change) => String(change).length));
+  // Tabular digits are about 0.58em; the pill pads 0.4em each side, the change takes 0.25em of gap and a 0.8em arrow.
+  const ratingEm = 0.8 + valueChars * 0.6 + (changeChars > 0 ? 0.25 + 0.8 + changeChars * 0.6 : 0);
+  const widthOf = (id: ColumnId): string => (id === 'rating' ? `${ratingEm.toFixed(2)}em` : widths[id]);
+  const configured = fitColumns({
+    columns: settings.columns.filter((column) => column.visible).map((column) => column.id),
+    widthEm: (column) => emOf(widthOf(column), 8),
+    dropOrder,
+    gapEm: 0.5,
+    paddingEm: 1.6,
+    fontPx: settings.fontSize,
+    viewportWidth: viewport.width,
+  });
+  const fit = useFitBoard(configured.join(), 10, 1, {
+    shapeOf: (n) => ({ rows: n, groups: 0, cuts: 0 }),
+    most: Math.max(1, Math.round(settings.rows)),
+  });
   // Fewer rows when the window is short; the focused car stays in the middle.
   const rowLimit = Math.max(1, Math.min(Math.round(settings.rows), fit.capacity));
   const rows = buildRelatives({
@@ -103,7 +132,7 @@ export default function App({ overlay }: Readonly<{ overlay: Overlay }>) {
     hideEmpty: settings.hideEmptyColumns,
   });
   const columns = motion.columns;
-  const template = columns.map((id) => motion.track(id, widths[id], id === 'rating' ? '6.6em' : '8em')).join(' ');
+  const template = columns.map((id) => motion.track(id, widthOf(id), '8em')).join(' ');
   const fahrenheit = settings.temperatureUnit === 'f';
   const referenceClass = reference?.classId ?? null;
   const classInfo = session.classes.find((info) => info.classId === referenceClass);
@@ -163,12 +192,19 @@ export default function App({ overlay }: Readonly<{ overlay: Overlay }>) {
   return (
     <div
       className="b-root rl-root"
-      style={{ ...themeVars(settings.theme, settings.opacity), fontSize: `${String(settings.fontSize)}px` } as CSSProperties}
+      style={
+        {
+          ...themeVars(settings.theme, settings.opacity),
+          fontSize: `${String(settings.fontSize)}px`,
+          '--ir-value': `${String(valueChars)}ch`,
+          '--ir-change': `${String(changeChars)}ch`,
+        } as CSSProperties
+      }
     >
       <div ref={fit.ref} style={{ ...fit.style, ...alignStyle(settings.align) }}>
         <div className="rl-panel b-panel" {...{ [fitBoardAttribute]: '' }}>
           {hasHeader && (
-            <div className="rl-header">
+            <div className="rl-header fx-carbon">
               <span className="rl-h-item">{left}</span>
               <span className="rl-h-item">{showSof ? `SOF ${String(sof)}` : ''}</span>
               <span className="rl-h-item">
@@ -201,11 +237,11 @@ export default function App({ overlay }: Readonly<{ overlay: Overlay }>) {
                   />
                 );
               const { driver } = row;
-              const tone = rowTone(driver, row.isReference, referenceClass);
+              const tone = rowTone(row, settings.colorByLap);
               return (
                 <div
                   key={driver.carIdx}
-                  className={`rl-row tone-${tone}${row.inPit && settings.showPitBadge ? ' in-pit' : ''}`}
+                  className={`rl-row tone-${tone}${tone === 'reference' ? ' fx-own' : ''}${row.inPit && settings.showPitBadge ? ' in-pit' : ''}`}
                   style={{ gridTemplateColumns: template, '--cls': driver.classColor } as CSSProperties}
                   {...{ [rowKeyAttribute]: String(driver.carIdx), [fitRowAttribute]: '' }}
                 >
@@ -276,13 +312,17 @@ function Cell({
       const change = iracing.iRatingChange;
       return (
         <span className="rl-ir">
-          <span>{ratingText(iracing.iRating, settings.ratingFormat === 'compact')}</span>
-          {change !== null && change !== 0 && (
-            <span className={change > 0 ? 'b-good rl-ir-change' : 'b-bad rl-ir-change'}>
-              {change > 0 ? <ChevronUp /> : <ChevronDown />}
-              {Math.abs(change)}
-            </span>
-          )}
+          <span className="rl-ir-value">{ratingText(iracing.iRating, settings.ratingFormat === 'compact')}</span>
+          {change !== null &&
+            (change === 0 ? (
+              // No change yet: the same room, so the ratings stay in one column.
+              <span className="rl-ir-change" />
+            ) : (
+              <span className={change > 0 ? 'b-good rl-ir-change' : 'b-bad rl-ir-change'}>
+                {change > 0 ? <ChevronUp /> : <ChevronDown />}
+                <span>{Math.abs(change)}</span>
+              </span>
+            ))}
         </span>
       );
     }

@@ -1,20 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import type { RacelinkOverlay } from '@racelink/overlay';
+import { twitchChannel, youtubeSource, type RacelinkOverlay } from '@racelink/overlay';
 import { readableColor, splitList } from '../../../racelink/src/renderer/widgets/overlays/anastasia-common/format.ts';
 import { useOverlay } from '../../../racelink/src/renderer/widgets/overlays/anastasia-common/useOverlay';
 import {
   ChatClock,
+  chatKey,
+  chatStatus,
   hasHighlight,
-  isValidChannel,
-  normalizeChannel,
+  platformOf,
   visibleChat,
 } from '../../../racelink/src/renderer/widgets/overlays/streamer-common';
 import type { Settings } from './racelink-settings';
 
 const renderHz = 8;
 
-/** The channel the demo chat talks on. */
+/** The chats the demo talks on, whatever is set. */
 const demoChannel = 'racelink';
+const demoYoutube = '@racelink';
 
 type ChatMessage = ReturnType<typeof visibleChat>[number];
 
@@ -23,6 +25,8 @@ const badgeTitles: Readonly<Record<string, string>> = {
   moderator: 'Moderator',
   vip: 'VIP',
   subscriber: 'Subscriber',
+  member: 'Member',
+  verified: 'Verified',
 };
 
 function BadgeIcon({ badge }: Readonly<{ badge: string }>) {
@@ -47,7 +51,13 @@ function BadgeIcon({ badge }: Readonly<{ badge: string }>) {
           <path d="M8 3.5 12 8 8 12.5 4 8z" />
         </>
       )}
-      {badge === 'subscriber' && (
+      {badge === 'verified' && (
+        <>
+          <rect width="16" height="16" rx="3" />
+          <path d="M4.6 8.2 7 10.6l4.4-5" />
+        </>
+      )}
+      {(badge === 'subscriber' || badge === 'member') && (
         <>
           <rect width="16" height="16" rx="3" />
           <path d="M8 3.5l1.4 3 3.2.4-2.4 2.2.7 3.2L8 10.7 5.1 12.3l.7-3.2L3.4 6.9l3.2-.4z" />
@@ -67,6 +77,19 @@ function TwitchMark() {
   );
 }
 
+function YoutubeMark() {
+  return (
+    <svg className="ch-youtube" viewBox="0 0 16 16" aria-label="YouTube">
+      <title>YouTube</title>
+      <rect width="16" height="16" rx="3" />
+      <path d="M6.2 4.8v6.4L11.4 8z" />
+    </svg>
+  );
+}
+
+const PlatformMark = ({ platform }: Readonly<{ platform: 'twitch' | 'youtube' }>) =>
+  platform === 'youtube' ? <YoutubeMark /> : <TwitchMark />;
+
 function Message({
   message,
   settings,
@@ -77,14 +100,15 @@ function Message({
     ? Object.keys(badgeTitles).filter((badge) => message.badges.includes(badge))
     : [];
   return (
-    <li className={`ch-message ${highlighted ? 'hl' : ''}`}>
-      {settings.showPlatform && <TwitchMark />}
+    <li className={`ch-message fx-enter${highlighted ? ' hl' : ''}${message.amount !== null ? ' paid' : ''}`}>
+      {settings.showPlatform && <PlatformMark platform={platformOf(message)} />}
       {badges.map((badge) => (
         <BadgeIcon key={badge} badge={badge} />
       ))}
       <b className="ch-name" style={{ color }}>
         {message.displayName}
       </b>
+      {message.amount !== null && <span className="ch-amount">{message.amount}</span>}
       <span className="ch-text" style={message.isAction ? { color } : undefined}>
         {message.fragments.map((fragment, index) =>
           fragment.emoteUrl !== null && settings.showEmotes ? (
@@ -121,7 +145,8 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
   }, []);
 
   const demo = status === 'demo';
-  const channel = demo ? demoChannel : normalizeChannel(settings.channel);
+  const channel = demo ? demoChannel : (twitchChannel(settings.channel) ?? '');
+  const youtube = demo ? demoYoutube : youtubeSource(settings.youtube);
   const arrivals = clock.current.observe(chat.messages, performance.now());
   const hidden = splitList(settings.hiddenUsers);
   const words = splitList(settings.highlight);
@@ -130,6 +155,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
     arrivals,
     {
       channel,
+      youtube,
       maxMessages: settings.maxMessages,
       hideAfterSeconds: settings.hideAfter,
       hiddenUsers: hidden,
@@ -159,15 +185,9 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
     };
   });
 
-  const valid = isValidChannel(channel);
-  const read = chat.channels.includes(channel);
-  const hint = !valid
-    ? 'Set the Twitch channel in the settings.'
-    : !demo && shown.length === 0 && !read
-      ? `Channel: ${channel}`
-      : !demo && shown.length === 0 && !chat.connected
-        ? 'Connecting to Twitch…'
-        : null;
+  // Before the first message: what each chat does.
+  const hints = shown.length === 0 && !demo ? chatStatus(chat, channel, youtube) : [];
+  const youtubeName = youtube === null ? null : (chat.youtube ?? []).find((source) => source.source === youtube)?.channelName ?? youtube;
 
   const style = {
     '--an-size': `${String(settings.fontSize)}px`,
@@ -180,22 +200,39 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
       <div className="an-panel ch-panel" data-accent={settings.accentLine ? 'on' : 'off'}>
         {settings.showHeader && (
           <div className="ch-header">
-            <TwitchMark />
             <b>{settings.title}</b>
-            {valid && <span className="ch-channel">{channel}</span>}
+            <span className="ch-channels">
+              {channel !== '' && (
+                <span className="ch-channel">
+                  <TwitchMark />
+                  {channel}
+                </span>
+              )}
+              {youtubeName !== null && (
+                <span className="ch-channel">
+                  <YoutubeMark />
+                  {youtubeName}
+                </span>
+              )}
+            </span>
           </div>
         )}
         <ul ref={list} className="ch-list">
           {shown.map((message) => (
             <Message
-              key={message.id}
+              key={chatKey(message)}
               message={message}
               settings={settings}
               highlighted={words.length > 0 && hasHighlight(message.fragments.map((part) => part.text).join(''), words)}
             />
           ))}
         </ul>
-        {hint !== null && <p className="ch-hint">{hint}</p>}
+        {hints.map((hint) => (
+          <p key={hint.text} className="ch-hint">
+            {hint.platform !== null && <PlatformMark platform={hint.platform} />}
+            {hint.text}
+          </p>
+        ))}
       </div>
     </div>
   );

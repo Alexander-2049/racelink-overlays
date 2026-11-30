@@ -10,36 +10,44 @@ import {
   positionChange,
   projectedRatingChanges,
   strengthOfField,
-  visibleRange,
+  visibleRows,
 } from './standingsModel.ts';
 import { makeDriver } from './testDrivers.ts';
 
 const options = { ...defaultStandingsOptions, topRows: 3, bottomRows: 4 };
 
+const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, at) => from + at);
+
 test('a class that fits is shown whole', () => {
-  assert.deepEqual(visibleRange(7, 2, options), [0, 6]);
-  assert.deepEqual(visibleRange(0, -1, options), null);
+  assert.deepEqual(visibleRows(7, 2, options), range(0, 6));
+  assert.deepEqual(visibleRows(0, -1, options), null);
 });
 
-test('near the top the first rows are shown', () => {
-  // Rows 3 + 4 = 7; the focused car at index 1 and 3 are inside the first seven.
-  assert.deepEqual(visibleRange(20, 1, options), [0, 6]);
-  assert.deepEqual(visibleRange(20, 4, options), [0, 6]);
+test('near the top the first rows are one run', () => {
+  // Rows 3 + 4 = 7; the window round index 1, 4 or 5 meets the top three.
+  assert.deepEqual(visibleRows(20, 1, options), range(0, 6));
+  assert.deepEqual(visibleRows(20, 4, options), range(0, 6));
+  assert.deepEqual(visibleRows(20, 5, options), range(0, 6));
 });
 
-test('in the middle the top is dropped for a window round the car', () => {
-  // Window: 2 above, 2 below (bottom = 4, ceil = 2, floor = 2 -> [i-2, i+1]).
-  assert.deepEqual(visibleRange(20, 10, options), [8, 11]);
+test('in the middle: the top places, a break, the window round the car', () => {
+  // Window of 4: 2 ahead, 1 behind.
+  assert.deepEqual(visibleRows(20, 10, options), [0, 1, 2, 8, 9, 10, 11]);
 });
 
-test('near the bottom the last rows are shown', () => {
-  assert.deepEqual(visibleRange(20, 19, options), [16, 19]);
-  assert.deepEqual(visibleRange(20, 18, options), [16, 19]);
+test('near the bottom the window ends at the last place', () => {
+  assert.deepEqual(visibleRows(20, 19, options), [0, 1, 2, 16, 17, 18, 19]);
+  assert.deepEqual(visibleRows(20, 18, options), [0, 1, 2, 16, 17, 18, 19]);
+});
+
+test('no top rows: only the window; no window: the top and the car', () => {
+  assert.deepEqual(visibleRows(20, 10, { ...options, topRows: 0 }), [8, 9, 10, 11]);
+  assert.deepEqual(visibleRows(20, 10, { ...options, bottomRows: 0 }), [0, 1, 2, 10]);
 });
 
 test('another class shows its first rows only', () => {
-  assert.deepEqual(visibleRange(20, -1, options), [0, 2]);
-  assert.deepEqual(visibleRange(2, -1, options), [0, 1]);
+  assert.deepEqual(visibleRows(20, -1, options), [0, 1, 2]);
+  assert.deepEqual(visibleRows(2, -1, options), [0, 1]);
 });
 
 test('gap cells follow the phase', () => {
@@ -145,7 +153,11 @@ test('a window leaves a cut after the top rows', () => {
   const rows = groups[0]?.rows ?? [];
   assert.deepEqual(
     rows.map((row) => row.position),
-    [8, 9, 10, 11],
+    [1, 2, 3, 8, 9, 10, 11],
+  );
+  assert.deepEqual(
+    rows.map((row) => row.cutBelow),
+    [false, false, true, false, false, false, false],
   );
 });
 

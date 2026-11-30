@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "warhammer-relatives",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "Warhammer Relatives",
   "category": "race",
   "description": "Relatives in the style of Warhammer Racing's stream: the cars round the car you watch with their time to you, coloured by lap (a lap ahead, a lap behind, you), the last pit lap, safety rating and iRating, a strip of coolant and oil temperature, humidity, track temperature, strength of field, incidents and the clock, and a footer with the lap and the session clock.",
@@ -60,13 +60,14 @@
               },
               {
                 "key": "fontSize",
-                "label": "Size",
+                "label": "Text size",
                 "type": "number",
                 "default": 15,
                 "min": 8,
                 "max": 48,
                 "step": 1,
-                "unit": "px"
+                "unit": "px",
+                "description": "Size of the text in pixels. A window too narrow for every column leaves out the least needed ones first, then shrinks the table; a short window shows fewer rows."
               },
               {
                 "key": "opacity",
@@ -127,6 +128,47 @@
                 "type": "boolean",
                 "default": true,
                 "description": "A column with nothing in any row (no iRating offline, no pit stops yet) is left out; it opens when data arrives."
+              },
+              {
+                "key": "demoData",
+                "type": "select",
+                "label": "Demo data",
+                "description": "The situation the demo shows, to try the overlay on it. Only the demo (no game, or the demo mode in Racelink) changes; a real session is shown as it is.",
+                "default": "race",
+                "options": [
+                  {
+                    "value": "race",
+                    "label": "A race (four classes)"
+                  },
+                  {
+                    "value": "battle",
+                    "label": "Overtakes and best laps"
+                  },
+                  {
+                    "value": "pit",
+                    "label": "Pit stops and cars laps down"
+                  },
+                  {
+                    "value": "long",
+                    "label": "Long names, big numbers"
+                  },
+                  {
+                    "value": "noRatings",
+                    "label": "No iRating or licence (other games)"
+                  },
+                  {
+                    "value": "few",
+                    "label": "Few cars"
+                  },
+                  {
+                    "value": "oneClass",
+                    "label": "One class"
+                  },
+                  {
+                    "value": "empty",
+                    "label": "No cars"
+                  }
+                ]
               }
             ]
           }
@@ -453,5 +495,10 @@
         ]
       }
     ]
+  },
+  "workshop": {
+    "publishedFileId": "3848332415",
+    "tags": [],
+    "visibility": "public"
   }
 }

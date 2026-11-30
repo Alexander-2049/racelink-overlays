@@ -16,7 +16,7 @@
 export interface Settings {
   /** Theme */
   readonly theme: "ANASTASIA" | "NEUTRAL" | "MIDNIGHT" | "ROSE";
-  /** Size */
+  /** Text size */
   readonly fontSize: number;
   /** Background opacity */
   readonly opacity: number;
@@ -30,6 +30,8 @@ export interface Settings {
   readonly animations: boolean;
   /** Hide empty columns */
   readonly hideEmptyColumns: boolean;
+  /** Demo data */
+  readonly demoData: "race" | "battle" | "pit" | "long" | "noRatings" | "few" | "oneClass" | "empty";
   /** Rows from the top */
   readonly topRows: number;
   /** Rows round the watched car */
@@ -71,9 +73,10 @@ export const defaultSettings: Settings = {
   "align": "TOP",
   "animations": true,
   "hideEmptyColumns": true,
+  "demoData": "race",
   "topRows": 5,
   "bottomRows": 9,
-  "numClasses": 3,
+  "numClasses": 4,
   "multiclassRows": 3,
   "condensed": true,
   "nameFormat": "0",

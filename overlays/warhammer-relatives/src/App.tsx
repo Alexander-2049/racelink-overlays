@@ -28,7 +28,8 @@ import {
   useOverlay,
 } from '../../../racelink/src/renderer/widgets/overlays/warhammer-common/useOverlay';
 import { relativesColumnHasData } from '../../../racelink/src/renderer/widgets/overlays/warhammer-common/columnData.ts';
-import { fitBoardAttribute, fitRowAttribute, useFitBoard } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useFitBoard.ts';
+import { fitBoardAttribute, fitRowAttribute, useFitBoard, useViewportSize } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useFitBoard.ts';
+import { emOf, fitColumns } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/fitColumns.ts';
 import { rowKeyAttribute, useTableMotion } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useTableMotion.ts';
 import type { Settings } from './racelink-settings';
 import { classOrOverallPlace } from '../../../racelink/src/renderer/widgets/overlays/model/liveOrder.ts';
@@ -40,7 +41,7 @@ const renderHz = 15;
 const widths: Readonly<Record<Column, string>> = {
   position: '1.8em',
   number: '3.2em',
-  name: 'minmax(5em, 1fr)',
+  name: 'minmax(7em, 1fr)',
   brand: '1.5em',
   pitLap: '2.9em',
   ratings: 'max-content',
@@ -49,19 +50,30 @@ const widths: Readonly<Record<Column, string>> = {
 
 type CarRow = Extract<RelativeRow, { kind: 'car' }>;
 
+/** Columns a narrow window leaves out first, so the text keeps its size. */
+const dropOrder: readonly Column[] = ['brand', 'pitLap', 'number', 'ratings'];
+
 function Cell({
   column,
   row,
   settings,
   isTeam,
-}: Readonly<{ column: Column; row: CarRow; settings: Settings; isTeam: boolean }>): ReactNode {
+  multiclass,
+}: Readonly<{ column: Column; row: CarRow; settings: Settings; isTeam: boolean; multiclass: boolean }>): ReactNode {
   const { driver } = row;
   const iracing = driver.ext.iracing;
   switch (column) {
     case 'position':
       return <span className="wh-mono wh-pos">{classOrOverallPlace(driver) ?? ''}</span>;
     case 'number':
-      return <span className="wh-mono wh-num-car">#{driver.carNumber}</span>;
+      return (
+        <span
+          className="wh-mono wh-num-car"
+          style={multiclass ? ({ color: `color-mix(in srgb, ${safeColor(driver.classColor, '#888')} 78%, #fff)` } as CSSProperties) : undefined}
+        >
+          #{driver.carNumber}
+        </span>
+      );
     case 'name':
       return (
         <span className="wh-name wh-ellipsis">
@@ -91,7 +103,14 @@ function Cell({
       return (
         <span
           className="wh-pair wh-mono"
-          style={{ '--wh-licence': color, '--wh-licence-fg': textOn(color) } as CSSProperties}
+          style={
+            {
+              '--wh-licence': color,
+              '--wh-licence-fg': textOn(color),
+              // Characters of the longest licence in the chosen format (A4.8, 4.8, A).
+              '--wh-lic-ch': settings.licenceFormat === 'classRating' ? 4 : settings.licenceFormat === 'rating' ? 3 : 1,
+            } as CSSProperties
+          }
         >
           {licence !== '' && <span className="wh-licence">{licence}</span>}
           {rating !== '' && (
@@ -118,8 +137,20 @@ function Cell({
 export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Settings> }>) {
   const { telemetry, settings, editMode } = useOverlay(overlay, renderHz);
   const now = useNow(1000);
-  const configured = settings.columns.filter((column) => column.visible).map((column) => column.id);
-  const fit = useFitBoard(configured.join(), 10, 1);
+  const viewport = useViewportSize();
+  const configured = fitColumns({
+    columns: settings.columns.filter((column) => column.visible).map((column) => column.id),
+    widthEm: (column) => (column === 'ratings' ? 6.8 : emOf(widths[column], 7)),
+    dropOrder,
+    gapEm: 0.55,
+    paddingEm: 1.2,
+    fontPx: settings.fontSize,
+    viewportWidth: viewport.width,
+  });
+  const fit = useFitBoard(configured.join(), 10, 1, {
+    shapeOf: (n) => ({ rows: n, groups: 0, cuts: 0 }),
+    most: Math.max(1, Math.round(settings.rows)),
+  });
   const { session, drivers } = telemetry;
 
   const referenceCarIdx = session.focusedCarIdx ?? session.playerCarIdx;
@@ -140,6 +171,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
     isRace: session.type === 'race',
     reference,
   } as const;
+  const multiclass = new Set(drivers.filter((driver) => !driver.isPaceCar).map((driver) => driver.classId)).size > 1;
   const motion = useTableMotion({
     items: rows,
     getKey: (row) => (row.kind === 'empty' ? `e${String(row.index)}` : String(row.driver.carIdx)),
@@ -156,8 +188,15 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
     ) : null;
 
   const columns = motion.columns;
+  // One fixed width for the pills' column, so a row with one pill or a short value never moves the columns after it.
+  const licenceEm = settings.showLicence
+    ? Math.max(2.6, (settings.licenceFormat === 'classRating' ? 4 : settings.licenceFormat === 'rating' ? 3 : 1) * 0.62 + 1)
+    : 0;
+  const ratingsEm = licenceEm + (settings.showIRating ? 5 * 0.62 + 1 : 0) + 0.1;
   const template = columns
-    .map((column) => motion.track(column, widths[column], column === 'ratings' ? '6.5em' : '4em'))
+    .map((column) =>
+      column === 'ratings' ? motion.track(column, `${String(ratingsEm)}em`) : motion.track(column, widths[column], '4em'),
+    )
     .join(' ');
   const competitors = drivers.filter((driver) => !driver.isPaceCar && !driver.isSpectator).length;
 
@@ -166,7 +205,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
       <div ref={fit.ref} style={fit.style}>
       <div className="wh-panel" {...{ [fitBoardAttribute]: '' }}>
         {settings.showHeader && (
-          <div className="wh-head">
+          <div className="wh-head fx-carbon">
             <InfoStrip
               items={settings.headerItems as readonly Readonly<{ id: InfoId; visible: boolean }>[]}
               context={{
@@ -194,7 +233,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
                 />
               );
             const tone = row.isReference
-              ? 'wh-row--ref'
+              ? 'wh-row--ref fx-own'
               : settings.colorByLap && row.lapping
                 ? 'wh-row--lapping'
                 : settings.colorByLap && row.lapped
@@ -215,6 +254,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
                     row={row}
                     settings={settings}
                     isTeam={session.isTeamRacing === true}
+                    multiclass={multiclass}
                   />
                 ))}
               </div>

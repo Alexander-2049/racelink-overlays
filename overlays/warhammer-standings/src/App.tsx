@@ -32,7 +32,11 @@ import {
 } from '../../../racelink/src/renderer/widgets/overlays/warhammer-common/sessionInfo.ts';
 import { useOverlay } from '../../../racelink/src/renderer/widgets/overlays/warhammer-common/useOverlay';
 import { standingsColumnHasData as columnHasData } from '../../../racelink/src/renderer/widgets/overlays/warhammer-common/columnData.ts';
-import { fitBoardAttribute, fitRowAttribute, useFitBoard } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useFitBoard.ts';
+import { fitBoardAttribute, fitCutAttribute, fitGroupAttribute, fitRowAttribute, useFitBoard, useViewportSize } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useFitBoard.ts';
+import type { BoardShape } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/fitBoard.ts';
+import { emOf, fitColumns } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/fitColumns.ts';
+import { useRowEvents, type RowEventsOf } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useRowEvents.ts';
+import { fxRow, LapFx, RowWash } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/RowFx';
 import { ghostStyle, rowKeyAttribute, useTableMotion } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useTableMotion.ts';
 import type { Box } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/rowPlan.ts';
 import type { Settings } from './racelink-settings';
@@ -48,10 +52,10 @@ const renderHz = 10;
 /** Widths of the columns, in em of the overlay's font size. */
 const widths: Readonly<Record<Column, string>> = {
   position: '1.7em',
-  gain: '2.9em',
+  gain: '2.4em',
   classStripe: '0.35em',
   number: '2.7em',
-  name: 'minmax(5em, 1fr)',
+  name: 'minmax(8em, 15em)',
   brand: '1.5em',
   ratings: 'max-content',
   ratingChange: '2.6em',
@@ -63,6 +67,21 @@ const widths: Readonly<Record<Column, string>> = {
   pitTime: '3em',
   gainHistory: 'max-content',
 };
+
+/** Columns a narrow window leaves out first, so the text keeps its size. */
+const dropOrder: readonly Column[] = [
+  'gainHistory',
+  'ratingChange',
+  'pitLap',
+  'pitTime',
+  'brand',
+  'interval',
+  'pitState',
+  'gain',
+  'number',
+  'classStripe',
+  'ratings',
+];
 
 const gapText = (cell: GapCell, leaderLabel: string, decimals: number): string => {
   switch (cell.kind) {
@@ -84,6 +103,7 @@ function Cell({
   settings,
   isRace,
   isTeam,
+  eventsOf,
 }: Readonly<{
   column: Column;
   row: StandingsRowModel;
@@ -91,6 +111,7 @@ function Cell({
   settings: Settings;
   isRace: boolean;
   isTeam: boolean;
+  eventsOf: RowEventsOf;
 }>): ReactNode {
   const { driver } = row;
   const iracing = driver.ext.iracing;
@@ -131,7 +152,14 @@ function Cell({
       return (
         <span
           className="wh-pair wh-mono"
-          style={{ '--wh-licence': color, '--wh-licence-fg': textOn(color) } as CSSProperties}
+          style={
+            {
+              '--wh-licence': color,
+              '--wh-licence-fg': textOn(color),
+              // Characters of the longest licence in the chosen format (A4.8, 4.8, A).
+              '--wh-lic-ch': settings.licenceFormat === 'classRating' ? 4 : settings.licenceFormat === 'rating' ? 3 : 1,
+            } as CSSProperties
+          }
         >
           {licence !== '' && <span className="wh-licence">{licence}</span>}
           {rating !== '' && (
@@ -156,7 +184,7 @@ function Cell({
       return row.pit === 'none' ? (
         <span />
       ) : (
-        <span className="wh-tag wh-tag--pit wh-label">{row.pit === 'towing' ? 'TOW' : 'PIT'}</span>
+        <span className="wh-tag wh-tag--pit wh-label fx-pop">{row.pit === 'towing' ? 'TOW' : 'PIT'}</span>
       );
     case 'gap':
       return <span className="wh-mono wh-num">{gapText(row.gap, 'GAP', settings.gapDecimals)}</span>;
@@ -172,7 +200,9 @@ function Cell({
         tone = driver.hasClassBestLap || driver.hasSessionBestLap ? 'wh-bestlap' : 'wh-good';
       }
       return (
-        <span className={`wh-mono wh-num ${tone}`}>{formatLapTime(seconds, settings.lapTimeDecimals)}</span>
+        <span className={`wh-mono wh-num ${tone}`}>
+          <LapFx events={eventsOf(String(driver.carIdx))}>{formatLapTime(seconds, settings.lapTimeDecimals)}</LapFx>
+        </span>
       );
     }
     case 'pitLap':
@@ -238,8 +268,23 @@ function ClassHeader({ group }: Readonly<{ group: StandingsGroupModel }>) {
 
 export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Settings> }>) {
   const { telemetry, settings, editMode } = useOverlay(overlay, renderHz);
-  const configured = settings.columns.filter((column) => column.visible).map((column) => column.id);
-  const fit = useFitBoard(configured.join(), 10, 1);
+  const viewport = useViewportSize();
+  const historyLaps = Math.max(1, Math.round(settings.gainHistoryLaps));
+  const configured = fitColumns({
+    columns: settings.columns.filter((column) => column.visible).map((column) => column.id),
+    widthEm: (column) =>
+      column === 'gainHistory' ? historyLaps * 2.4 : column === 'ratings' ? 6.5 : emOf(widths[column], 8),
+    dropOrder,
+    gapEm: 0.55,
+    paddingEm: 1.4,
+    fontPx: settings.fontSize,
+    viewportWidth: viewport.width,
+  });
+  // The fit plans the rows from the shape of the table for each row count (shapeOf, below).
+  const fit = useFitBoard(configured.join(), 10, 1, {
+    shapeOf: (n) => shapeOf(n),
+    most: telemetry.drivers.length,
+  });
   const tracker = useRef(new SessionPhaseTracker());
   const { session, drivers } = telemetry;
 
@@ -251,21 +296,31 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
     reference,
     leaderLapsCompleted: competitors.reduce((best, driver) => Math.max(best, driver.lapsCompleted), 0),
   });
-  const groups = buildStandings({
-    drivers,
-    classes: session.classes,
-    referenceCarIdx,
-    sessionType: session.type,
-    phase,
-    options: {
-      topRows: settings.topRows,
-      bottomRows: settings.bottomRows,
-      numClasses: settings.numClasses,
-      multiclassRows: settings.multiclassRows,
-      condensed: settings.condensed,
-      maxRows: fit.capacity,
-    },
-  });
+  const standingsFor = (maxRows: number) =>
+    buildStandings({
+      drivers,
+      classes: session.classes,
+      referenceCarIdx,
+      sessionType: session.type,
+      phase,
+      options: {
+        topRows: settings.topRows,
+        bottomRows: settings.bottomRows,
+        numClasses: settings.numClasses,
+        multiclassRows: settings.multiclassRows,
+        condensed: settings.condensed,
+        maxRows,
+      },
+    });
+  const shapeOf = (n: number): BoardShape => {
+    const planned = standingsFor(n);
+    return {
+      rows: planned.reduce((sum, group) => sum + group.rows.length, 0),
+      groups: planned.length,
+      cuts: settings.condensed ? planned.reduce((sum, group) => sum + group.rows.filter((row) => row.cutBelow).length, 0) : 0,
+    };
+  };
+  const groups = standingsFor(fit.capacity);
 
   const isRace = session.type === 'race';
   const columnContext = {
@@ -290,8 +345,26 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
     ghosts: true,
   });
   const columns = motion.columns;
+  const eventsOf = useRowEvents(
+    entries.map(({ row }) => ({
+      key: String(row.driver.carIdx),
+      place: row.position,
+      lastLapSeconds: row.driver.lastLapSeconds,
+      isPersonalBest: row.driver.bestLapSeconds !== null && row.driver.bestLapSeconds === row.driver.lastLapSeconds,
+      isClassBest:
+        row.driver.hasClassBestLap && row.driver.bestLapSeconds !== null && row.driver.bestLapSeconds === row.driver.lastLapSeconds,
+    })),
+    settings.animations,
+  );
+  // One fixed width for the pills' column, so a row with one pill or a short value never moves the columns after it.
+  const licenceEm = settings.showLicence
+    ? Math.max(2.6, (settings.licenceFormat === 'classRating' ? 4 : settings.licenceFormat === 'rating' ? 3 : 1) * 0.62 + 1)
+    : 0;
+  const ratingsEm = licenceEm + (settings.showIRating ? 5 * 0.62 + 1 : 0) + 0.1;
   const template = columns
-    .map((column) => motion.track(column, widths[column], column === 'ratings' ? '6.5em' : '5em'))
+    .map((column) =>
+      column === 'ratings' ? motion.track(column, `${String(ratingsEm)}em`) : motion.track(column, widths[column], '5em'),
+    )
     .join(' ');
   const leader = competitors.find(
     (driver) =>
@@ -306,13 +379,17 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
         key={ghost === undefined ? row.driver.carIdx : `gone${String(row.driver.carIdx)}`}
         className={[
           'wh-row',
-          row.isReference ? 'wh-row--ref' : '',
+          row.isReference ? 'wh-row--ref fx-own' : '',
+          row.pit !== 'none' && !row.isReference ? 'wh-row--inpit' : '',
           row.cutBelow && settings.condensed ? 'wh-row--cut' : '',
         ].join(' ')}
         style={{ gridTemplateColumns: template, ...(ghost === undefined ? undefined : ghostStyle(ghost)) }}
         {...{ [rowKeyAttribute]: String(row.driver.carIdx) }}
+        {...fxRow}
         {...(ghost === undefined ? { [fitRowAttribute]: '' } : { 'data-fx-ghost': '' })}
+        {...(ghost === undefined && row.cutBelow && settings.condensed ? { [fitCutAttribute]: '' } : {})}
       >
+        {ghost === undefined && <RowWash events={eventsOf(String(row.driver.carIdx))} />}
         {columns.map((column) => (
           <Cell
             key={column}
@@ -322,6 +399,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
             settings={settings}
             isRace={isRace}
             isTeam={session.isTeamRacing === true}
+            eventsOf={eventsOf}
           />
         ))}
       </div>
@@ -332,8 +410,8 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
       editMode ? <div className="wh-empty wh-dim">Waiting for the session</div> : null
     ) : (
       groups.map((group) => (
-        <section key={group.classId ?? 'none'} className="wh-group">
-          {settings.classHeaders && groups.length > 1 && <ClassHeader group={group} />}
+        <section key={group.classId ?? 'none'} className="wh-group" {...{ [fitGroupAttribute]: '' }}>
+          {settings.classHeaders && <ClassHeader group={group} />}
           {group.rows.map((row, at) => renderRow({ row, at, cut: row.cutBelow }))}
         </section>
       ))
@@ -345,7 +423,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
       <div ref={fit.ref} style={fit.style}>
       <div className="wh-panel" ref={motion.rootRef} {...{ [fitBoardAttribute]: '' }}>
         {settings.showHeader && (
-          <div className="wh-head">
+          <div className="wh-head fx-carbon">
             <InfoStrip
               items={settings.headerItems as readonly Readonly<{ id: InfoId; visible: boolean }>[]}
               context={{

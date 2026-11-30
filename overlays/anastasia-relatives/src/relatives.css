@@ -59,6 +59,15 @@
   text-align: right;
 }
 
+/* Several classes: the number in the class colour, lightened to read on the panel. */
+.rl-num--class {
+  color: color-mix(in srgb, var(--cls) 78%, #ffffff);
+}
+
+.rl-row.own .rl-num--class {
+  color: var(--an-own-fg);
+}
+
 .rl-name {
   overflow: hidden;
   text-overflow: ellipsis;

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { OverlayStatus, RacelinkOverlay, TelemetryTopics } from '@racelink/overlay';
+import { demoTelemetryView } from '../streamer-common/demoTelemetry.ts';
 
 export type OverlayState<S> = Readonly<{
   telemetry: TelemetryTopics;
@@ -9,7 +10,11 @@ export type OverlayState<S> = Readonly<{
 }>;
 
 const read = <S>(overlay: RacelinkOverlay<S>): OverlayState<S> => ({
-  telemetry: overlay.telemetry,
+  telemetry: demoTelemetryView(
+    overlay.telemetry,
+    overlay.status,
+    (overlay.settings as { demoData?: unknown }).demoData,
+  ),
   settings: overlay.settings,
   status: overlay.status,
   editMode: overlay.editMode,

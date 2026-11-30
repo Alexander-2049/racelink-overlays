@@ -3,21 +3,18 @@
 // then the rows farthest from the focused car. Pure.
 import type { GroupPlacement, StandingsGroupModel, StandingsRowModel } from './standingsModel.ts';
 
-const farthest = (rows: readonly StandingsRowModel[]): number => {
-  const at = rows.findIndex((row) => row.isReference);
-  let best = -1;
-  let bestScore = -1;
-  rows.forEach((_, index) => {
-    if (index === 0 || index === at) return;
-    const score = at < 0 ? index : Math.abs(index - at);
-    if (score >= bestScore) {
-      best = index;
-      bestScore = score;
-    }
-  });
-  if (best >= 0) return best;
-  // Only the leader and the focused car are left.
-  return rows.length > 1 && at !== 0 ? 0 : -1;
+/**
+ * How much a row is worth keeping. In the focused car's class: the car itself,
+ * then its leader, then the cars nearest to it and the top places; in the
+ * other classes: their leader, then their next places. So a short window keeps
+ * the battle around you and every class's leader before more of either.
+ */
+const rowValue = (index: number, referenceAt: number, isMain: boolean): number => {
+  if (!isMain) return 81 - 9 * index;
+  if (index === referenceAt) return 101;
+  if (index === 0) return 100;
+  const near = referenceAt < 0 ? 0 : 96 - 4 * Math.abs(index - referenceAt);
+  return Math.max(near, 90 - 6 * index);
 };
 
 const remark = (rows: readonly StandingsRowModel[]): StandingsRowModel[] => {
@@ -46,41 +43,26 @@ export const limitStandingsRows = (
   maxRows: number,
 ): StandingsGroupModel[] => {
   const limit = Math.max(1, Math.floor(maxRows));
-  const rowsOf = groups.map((group) => [...group.rows]);
-  const alive = groups.map(() => true);
-  const count = (): number =>
-    rowsOf.reduce((sum, rows, at) => sum + (alive[at] === true ? rows.length : 0), 0);
-  if (count() <= limit) return [...groups];
+  const total = groups.reduce((sum, group) => sum + group.rows.length, 0);
+  if (total <= limit) return [...groups];
   const main = Math.max(
     0,
     groups.findIndex((group) => group.isReferenceClass),
   );
-  while (count() > limit) {
-    // Other classes first: the longest one gives up its last row.
-    let other = -1;
-    rowsOf.forEach((rows, at) => {
-      if (at === main || alive[at] !== true || rows.length < 2) return;
-      if (other < 0 || rows.length >= (rowsOf[other]?.length ?? 0)) other = at;
-    });
-    if (other >= 0) {
-      rowsOf[other]?.pop();
-      continue;
-    }
-    // Then whole other classes, the last first.
-    let lone = -1;
-    rowsOf.forEach((_, at) => {
-      if (at !== main && alive[at] === true) lone = at;
-    });
-    if (lone >= 0) {
-      alive[lone] = false;
-      continue;
-    }
-    const rows = rowsOf[main];
-    const drop = rows === undefined ? -1 : farthest(rows);
-    if (rows === undefined || drop < 0) break;
-    rows.splice(drop, 1);
-  }
-  return groups.flatMap((group, at) =>
-    alive[at] === true ? [{ ...group, rows: remark(rowsOf[at] ?? []) }] : [],
-  );
+  const ranked = groups.flatMap((group, groupAt) => {
+    const referenceAt = group.rows.findIndex((row) => row.isReference);
+    return group.rows.map((row, index) => ({
+      groupAt,
+      row,
+      value: rowValue(index, referenceAt, groupAt === main),
+      // Ties: the earlier class, then the higher place, stays.
+      order: groupAt * 1000 + index,
+    }));
+  });
+  ranked.sort((a, b) => b.value - a.value || a.order - b.order);
+  const kept = new Set(ranked.slice(0, limit).map((entry) => entry.row));
+  return groups.flatMap((group) => {
+    const rows = group.rows.filter((row) => kept.has(row));
+    return rows.length === 0 ? [] : [{ ...group, rows: remark(rows) }];
+  });
 };

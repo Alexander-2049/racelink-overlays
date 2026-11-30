@@ -2,10 +2,10 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "anastasia-chat",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "name": "Anastasia Chat",
   "category": "other",
-  "description": "The Twitch chat as a stream panel in the style of twitch.tv/anastasia_striking: a Twitch mark, badges, the name in its colour and the message with emotes. Bots and commands can be hidden, words highlighted and messages faded after a while. The channel is a setting (twitch.tv/anastasia_striking by default). It reads the chat anonymously. It shows Twitch only; chats of other platforms are not available to overlays.",
+  "description": "The Twitch and YouTube chats as one stream panel in the style of Anastasia Striking's stream: the platform's logo, badges, the name in its colour and the message with emotes; Super Chats show their amount. Bots and commands can be hidden, words highlighted and messages faded after a while. The channels are settings (twitch.tv/anastasia_striking and youtube.com/@AnastasiaStriking by default); leave one empty to show only the other. Racelink reads the chats anonymously, you cannot write in them.",
   "entry": "index.html",
   "games": "*",
   "size": {
@@ -57,13 +57,14 @@
               },
               {
                 "key": "fontSize",
-                "label": "Size",
+                "label": "Text size",
                 "type": "number",
                 "default": 15,
                 "min": 8,
                 "max": 48,
                 "step": 1,
-                "unit": "px"
+                "unit": "px",
+                "description": "Size of the messages in pixels."
               },
               {
                 "key": "opacity",
@@ -108,13 +109,13 @@
               },
               {
                 "key": "showPlatform",
-                "label": "Twitch mark before each message",
+                "label": "Twitch or YouTube logo before each message",
                 "type": "boolean",
                 "default": true
               },
               {
                 "key": "showBadges",
-                "label": "Badges (streamer, moderator, VIP, subscriber)",
+                "label": "Badges (streamer, moderator, VIP, subscriber, member)",
                 "type": "boolean",
                 "default": true
               },
@@ -141,7 +142,17 @@
                 "type": "text",
                 "maxLength": 25,
                 "default": "anastasia_striking",
-                "role": "twitchChannel"
+                "role": "twitchChannel",
+                "description": "As in twitch.tv/<channel>. Empty: no Twitch chat."
+              },
+              {
+                "key": "youtube",
+                "label": "YouTube channel or broadcast",
+                "type": "text",
+                "maxLength": 200,
+                "default": "@AnastasiaStriking",
+                "role": "youtubeChannel",
+                "description": "@channel or a channel link: the chat of its live broadcasts (up to three). A broadcast link: only its chat. Empty: no YouTube chat."
               },
               {
                 "key": "maxMessages",
@@ -173,7 +184,8 @@
                 "label": "Hide these users (bots), separated by commas",
                 "type": "text",
                 "maxLength": 200,
-                "default": "nightbot, moobot, streamelements, jeetbot"
+                "default": "nightbot, moobot, streamelements, jeetbot",
+                "description": "Twitch logins or YouTube names separated by commas, for example bots: nightbot, streamelements."
               },
               {
                 "key": "highlight",

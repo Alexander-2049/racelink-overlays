@@ -16,7 +16,7 @@
 export interface Settings {
   /** Theme */
   readonly theme: "ember" | "graphite" | "tide" | "clear";
-  /** Size */
+  /** Text size */
   readonly fontSize: number;
   /** Background opacity */
   readonly opacity: number;
@@ -28,6 +28,8 @@ export interface Settings {
   readonly animations: boolean;
   /** Hide empty columns */
   readonly hideEmptyColumns: boolean;
+  /** Demo data */
+  readonly demoData: "race" | "battle" | "pit" | "long" | "noRatings" | "few" | "oneClass" | "empty";
   /** Show the strip */
   readonly showHeader: boolean;
   /** Strip items */
@@ -76,6 +78,7 @@ export const defaultSettings: Settings = {
   "rows": 7,
   "animations": true,
   "hideEmptyColumns": true,
+  "demoData": "race",
   "showHeader": true,
   "headerItems": [
     {

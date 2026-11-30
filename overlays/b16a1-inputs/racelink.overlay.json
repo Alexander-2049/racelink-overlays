@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "b16a1-inputs",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "b16a1 Input Telemetry",
   "author": "Racelink",
   "category": "driving",
@@ -228,5 +228,10 @@
         ]
       }
     ]
+  },
+  "workshop": {
+    "publishedFileId": "3848302898",
+    "tags": [],
+    "visibility": "public"
   }
 }

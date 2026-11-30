@@ -1,13 +1,19 @@
-// Twitch chat for an overlay. Racelink reads the chat itself (anonymously, no
-// keys) and publishes it as the `stream` topic, so an overlay only filters and
-// times what it gets: `visibleChat`. `parseIrcLine` is for an overlay that
+// Twitch and YouTube chat for an overlay. Racelink reads the chats itself
+// (anonymously, no keys) and publishes them as the `stream` topic, so an
+// overlay only filters and times what it gets: `visibleChat`; `chatStatus`
+// says what a chat does before its first message. `parseIrcLine` is for an overlay that
 // talks to the chat server itself: it reads one IRC line with its tags.
 // Everything from the chat is untrusted text.
-import type { ChatMessage } from '../../../../shared/overlay-api/fields/stream';
+import type { ChatMessage, ChatPlatform, StreamTelemetry } from '../../../../shared/overlay-api/fields/stream';
 
 export type ChatOptions = Readonly<{
-  /** The channel: any case, with or without `#`. */
+  /** The Twitch channel: any case, with or without `#`; empty for none. */
   channel: string;
+  /**
+   * The YouTube source as messages name it (`youtubeSource` of the SDK:
+   * `@handle` in lowercase, a channel id or a video id); null for none.
+   */
+  youtube?: string | null;
   /** Messages shown at most. */
   maxMessages: number;
   /** Hide a message this many seconds after it arrived here; 0 keeps them. */
@@ -33,6 +39,14 @@ export const normalizeChannel = (value: string): string =>
 /** Twitch logins are 4-25 letters, digits and underscores. */
 export const isValidChannel = (value: string): boolean => /^[a-z0-9_]{4,25}$/.test(value);
 
+/** Messages of older hosts carry no platform: they are Twitch's. */
+export const platformOf = (message: Partial<Pick<ChatMessage, 'platform'>>): ChatPlatform =>
+  message.platform === 'youtube' ? 'youtube' : 'twitch';
+
+/** A key unique across platforms: both may use the same message id. */
+export const chatKey = (message: Pick<ChatMessage, 'id'> & Partial<Pick<ChatMessage, 'platform'>>): string =>
+  `${platformOf(message)}:${message.id}`;
+
 /** The plain text of a message. */
 export const messageText = (message: Pick<ChatMessage, 'fragments'>): string =>
   message.fragments.map((fragment) => fragment.text).join('');
@@ -45,11 +59,15 @@ export class ChatClock {
   private readonly seen = new Map<string, number>();
 
   /** Records new messages, forgets gone ones, returns the arrival times. */
-  observe(messages: readonly Pick<ChatMessage, 'id'>[], nowMs: number): ReadonlyMap<string, number> {
+  observe(
+    messages: readonly (Pick<ChatMessage, 'id'> & Partial<Pick<ChatMessage, 'platform'>>)[],
+    nowMs: number,
+  ): ReadonlyMap<string, number> {
     const present = new Set<string>();
     for (const message of messages) {
-      present.add(message.id);
-      if (!this.seen.has(message.id)) this.seen.set(message.id, nowMs);
+      const key = chatKey(message);
+      present.add(key);
+      if (!this.seen.has(key)) this.seen.set(key, nowMs);
     }
     for (const id of [...this.seen.keys()]) if (!present.has(id)) this.seen.delete(id);
     return this.seen;
@@ -64,8 +82,8 @@ export class ChatClock {
 }
 
 /**
- * The messages to draw, oldest first: this channel's, without hidden users,
- * not yet faded, the last `maxMessages`.
+ * The messages to draw, oldest first: those of the Twitch channel and the
+ * YouTube source, without hidden users, not yet faded, the last `maxMessages`.
  */
 export const visibleChat = (
   messages: readonly ChatMessage[],
@@ -74,18 +92,63 @@ export const visibleChat = (
   nowMs: number,
 ): ChatMessage[] => {
   const channel = normalizeChannel(options.channel);
-  if (channel === '') return [];
-  const hidden = new Set(options.hiddenUsers.map((user) => user.trim().toLowerCase()));
+  const youtube = options.youtube ?? null;
+  if (channel === '' && youtube === null) return [];
+  // A Twitch login, or a YouTube name with or without its @.
+  const hidden = new Set(options.hiddenUsers.map((user) => user.trim().replace(/^@/, '').toLowerCase()));
   const hideAfterMs = Math.max(0, options.hideAfterSeconds) * 1000;
   return messages
     .filter((message) => {
-      if (message.channel !== channel) return false;
-      if (hidden.has(message.user)) return false;
+      const ofChat =
+        platformOf(message) === 'youtube'
+          ? youtube !== null && message.channel === youtube
+          : channel !== '' && message.channel === channel;
+      if (!ofChat) return false;
+      if (hidden.has(message.user.toLowerCase()) || hidden.has(message.displayName.replace(/^@/, '').toLowerCase()))
+        return false;
       if (options.hideCommands && messageText(message).trimStart().startsWith('!')) return false;
-      const arrived = arrivals.get(message.id) ?? nowMs;
+      const arrived = arrivals.get(chatKey(message)) ?? nowMs;
       return hideAfterMs === 0 || nowMs - arrived < hideAfterMs;
     })
     .slice(-Math.max(1, Math.floor(options.maxMessages)));
+};
+
+export type ChatStatus = Readonly<{ platform: ChatPlatform | null; text: string }>;
+
+/**
+ * What the chats do while none of their messages is shown: one line per chat
+ * set (`twitch` and `youtube` as `visibleChat` takes them), or one asking
+ * for a chat. Hosts older than Overlay API 2.22 send no `youtube` list.
+ */
+export const chatStatus = (
+  chat: Pick<StreamTelemetry['chat'], 'channels' | 'connected'> & Partial<Pick<StreamTelemetry['chat'], 'youtube'>>,
+  twitch: string,
+  youtube: string | null,
+): ChatStatus[] => {
+  const lines: ChatStatus[] = [];
+  const channel = normalizeChannel(twitch);
+  if (channel !== '')
+    lines.push({
+      platform: 'twitch',
+      text: !chat.channels.includes(channel) || !chat.connected ? `${channel}: connecting…` : `${channel}: no messages yet`,
+    });
+  if (youtube !== null) {
+    const state = (chat.youtube ?? []).find((source) => source.source === youtube);
+    const name = state?.channelName ?? youtube;
+    const text =
+      state === undefined || state.status === 'connecting'
+        ? `${name}: connecting…`
+        : state.status === 'live'
+          ? `${name}: live, no messages yet`
+          : state.status === 'offline'
+            ? `${name}: not live now`
+            : state.status === 'notFound'
+              ? `${youtube}: no such channel or broadcast`
+              : 'YouTube cannot be reached, trying again…';
+    lines.push({ platform: 'youtube', text });
+  }
+  if (lines.length === 0) lines.push({ platform: null, text: 'Set a Twitch channel or a YouTube channel in the settings.' });
+  return lines;
 };
 
 /** Does the text contain one of the words (whole words, any case)? */

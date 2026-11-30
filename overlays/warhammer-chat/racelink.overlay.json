@@ -2,10 +2,10 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "warhammer-chat",
-  "version": "1.0.0",
-  "name": "Warhammer Twitch Chat",
+  "version": "1.2.0",
+  "name": "Warhammer Chat",
   "category": "other",
-  "description": "Twitch chat of Warhammer Racing's channel on the screen: whole messages only, newest at the bottom, with badges, name colours and emotes.",
+  "description": "The Twitch and YouTube chats of Warhammer Racing on the screen: whole messages only, newest at the bottom, with the platform's logo, badges, name colours and emotes; Super Chats show their amount. The channels are settings (twitch.tv/warhammerracing and youtube.com/@WarhammerRacing by default); leave one empty to show only the other. Racelink reads the chats anonymously, you cannot write in them.",
   "entry": "index.html",
   "games": "*",
   "size": {
@@ -56,13 +56,14 @@
               },
               {
                 "key": "fontSize",
-                "label": "Size",
+                "label": "Text size",
                 "type": "number",
                 "default": 15,
                 "min": 8,
                 "max": 48,
                 "step": 1,
-                "unit": "px"
+                "unit": "px",
+                "description": "Size of the messages in pixels."
               },
               {
                 "key": "opacity",
@@ -90,7 +91,17 @@
                 "type": "text",
                 "default": "warhammerracing",
                 "maxLength": 25,
-                "role": "twitchChannel"
+                "role": "twitchChannel",
+                "description": "As in twitch.tv/<channel>. Empty: no Twitch chat."
+              },
+              {
+                "key": "youtube",
+                "label": "YouTube channel or broadcast",
+                "type": "text",
+                "maxLength": 200,
+                "default": "@WarhammerRacing",
+                "role": "youtubeChannel",
+                "description": "@channel or a channel link: the chat of its live broadcasts (up to three). A broadcast link: only its chat. Empty: no YouTube chat."
               }
             ]
           },
@@ -115,6 +126,12 @@
                 "max": 3600,
                 "step": 5,
                 "unit": "s"
+              },
+              {
+                "key": "showPlatform",
+                "label": "Twitch or YouTube logo before each message",
+                "type": "boolean",
+                "default": true
               },
               {
                 "key": "showBadges",
@@ -166,7 +183,8 @@
                 "label": "Hide messages of (comma separated logins)",
                 "type": "text",
                 "default": "moobot, nightbot",
-                "maxLength": 200
+                "maxLength": 200,
+                "description": "Twitch logins or YouTube names separated by commas, for example bots: nightbot, streamelements."
               },
               {
                 "key": "highlightWords",
@@ -180,5 +198,10 @@
         ]
       }
     ]
+  },
+  "workshop": {
+    "publishedFileId": "3848331998",
+    "tags": [],
+    "visibility": "public"
   }
 }

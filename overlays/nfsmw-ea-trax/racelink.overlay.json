@@ -51,7 +51,9 @@
       }
     ]
   },
-  "permissions": { "media": true },
+  "permissions": {
+    "media": true
+  },
   "workshop": {
     "tags": [
       "Inputs"

@@ -16,6 +16,8 @@
 export interface Settings {
   /** Twitch channel */
   readonly channel: string;
+  /** YouTube channel or broadcast */
+  readonly youtube: string;
   /** Messages shown at most */
   readonly maxMessages: number;
   /** Hide a message after */
@@ -26,6 +28,8 @@ export interface Settings {
   readonly opacity: number;
   /** Text size */
   readonly fontSize: number;
+  /** Twitch or YouTube logo before each message */
+  readonly showPlatform: boolean;
   /** Badges */
   readonly showBadges: boolean;
   /** Emotes as pictures */
@@ -42,11 +46,13 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   "channel": "b16a1series",
+  "youtube": "@b16a1series",
   "maxMessages": 20,
   "hideAfterSeconds": 0,
   "theme": "b16a1",
   "opacity": 0,
   "fontSize": 22,
+  "showPlatform": true,
   "showBadges": true,
   "showEmotes": true,
   "messagesAt": "bottom",

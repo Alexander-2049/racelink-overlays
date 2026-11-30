@@ -69,7 +69,13 @@ export default function App({ overlay }: Readonly<{ overlay: Overlay }>) {
             {settings.showBrake && <Bar kind="brake" value={car.brake} abs={abs} showValue={settings.showValues} />}
             {settings.showThrottle && <Bar kind="throttle" value={car.throttle} showValue={settings.showValues} />}
           </div>
-          {settings.showGear && <div className="in-gear">{gearText(car.gear)}</div>}
+          {settings.showGear && (
+            <div className="in-gear">
+              <span key={gearText(car.gear)} className="fx-gear">
+                {gearText(car.gear)}
+              </span>
+            </div>
+          )}
           {settings.showSpeed && (
             <div className="in-speed">
               <b>{speedValue(car.speedKph, settings.speedUnit)}</b>

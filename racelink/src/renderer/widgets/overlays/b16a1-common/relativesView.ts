@@ -2,16 +2,21 @@
 import type { DriverTelemetry } from '../../../../shared/overlay-api/fields/drivers';
 import type { SessionTelemetry } from '../../../../shared/overlay-api/fields/session';
 
-/** Text colour of a row: the focused car, a car of its class, or a car of another class. */
-export type RowTone = 'reference' | 'same' | 'other';
+/**
+ * Text colour of a row, as in the other relatives: the focused car; a car a
+ * lap or more ahead of it (red), one a lap or more behind (blue), or one on
+ * the same lap (white). `byLap` off: every other car is white.
+ */
+export type RowTone = 'reference' | 'same' | 'lapping' | 'lapped';
 
 export const rowTone = (
-  driver: Pick<DriverTelemetry, 'classId'>,
-  isReference: boolean,
-  referenceClassId: number | null,
+  row: Readonly<{ isReference: boolean; lapping: boolean; lapped: boolean }>,
+  byLap = true,
 ): RowTone => {
-  if (isReference) return 'reference';
-  return driver.classId === referenceClassId ? 'same' : 'other';
+  if (row.isReference) return 'reference';
+  if (byLap && row.lapping) return 'lapping';
+  if (byLap && row.lapped) return 'lapped';
+  return 'same';
 };
 
 /**

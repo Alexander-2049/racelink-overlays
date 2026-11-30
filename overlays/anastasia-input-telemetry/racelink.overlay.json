@@ -2,10 +2,10 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "anastasia-input-telemetry",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "name": "Anastasia Input Telemetry",
   "category": "driving",
-  "description": "The throttle (green) and the brake (red) as lines that run across the screen, as on twitch.tv/anastasia_striking, over a faint grid. Optionally the clutch, the steering, a fill under the lines and the value at the line. The history length, line width, grid and colours are settings. Transparent by default.",
+  "description": "The throttle (green) and the brake (red) as lines that run across the screen, as on twitch.tv/anastasia_striking, over a faint grid. Optionally the clutch, the steering, a fill under the lines and the value at the line. The history length, line width, grid and colours are settings. On a dark panel by default (its opacity is a setting).",
   "entry": "index.html",
   "games": [
     "iracing",
@@ -91,7 +91,7 @@
                 "key": "opacity",
                 "label": "Background opacity",
                 "type": "number",
-                "default": 0.05,
+                "default": 0.8,
                 "min": 0,
                 "max": 1,
                 "step": 0.05
@@ -121,13 +121,22 @@
             "label": "Grid",
             "settings": [
               {
+                "key": "showGrid",
+                "label": "Show the grid",
+                "type": "boolean",
+                "default": true
+              },
+              {
                 "key": "gridLines",
                 "label": "Grid lines",
                 "type": "number",
                 "default": 3,
                 "min": 0,
                 "max": 9,
-                "step": 1
+                "step": 1,
+                "visibleIf": {
+                  "showGrid": true
+                }
               },
               {
                 "key": "gridOpacity",
@@ -140,12 +149,6 @@
                 "visibleIf": {
                   "showGrid": true
                 }
-              },
-              {
-                "key": "showGrid",
-                "label": "Show the grid",
-                "type": "boolean",
-                "default": true
               }
             ]
           }
@@ -229,5 +232,10 @@
         ]
       }
     ]
+  },
+  "workshop": {
+    "publishedFileId": "3848301300",
+    "tags": [],
+    "visibility": "public"
   }
 }

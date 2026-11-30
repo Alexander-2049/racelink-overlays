@@ -26,6 +26,8 @@ export interface Settings {
   readonly animations: boolean;
   /** Hide empty columns */
   readonly hideEmptyColumns: boolean;
+  /** Demo data */
+  readonly demoData: "race" | "battle" | "pit" | "long" | "noRatings" | "few" | "oneClass" | "empty";
   /** Rows */
   readonly rows: number;
   /** Leave cars in the pit lane out */
@@ -36,6 +38,8 @@ export interface Settings {
   readonly showPitBadge: boolean;
   /** Mark cars a lap ahead or behind (race) */
   readonly showLapMarks: boolean;
+  /** Colour cars a lap ahead and a lap behind */
+  readonly colorByLap: boolean;
   /** Columns */
   readonly columns: readonly Readonly<{ id: "position" | "number" | "flag" | "name" | "brand" | "licence" | "rating" | "gap"; visible: boolean }>[];
   /** Name */
@@ -67,11 +71,13 @@ export const defaultSettings: Settings = {
   "fontSize": 17,
   "animations": true,
   "hideEmptyColumns": true,
+  "demoData": "race",
   "rows": 7,
   "excludePit": false,
   "loneQualify": true,
   "showPitBadge": false,
   "showLapMarks": false,
+  "colorByLap": true,
   "columns": [
     {
       "id": "position",

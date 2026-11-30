@@ -16,8 +16,6 @@
 export interface Settings {
   /** Theme */
   readonly theme: "ANASTASIA" | "NEUTRAL" | "MIDNIGHT" | "ROSE";
-  /** Size */
-  readonly fontSize: number;
   /** Background opacity */
   readonly opacity: number;
   /** Corner radius */
@@ -36,9 +34,9 @@ export interface Settings {
   readonly pedalPercent: boolean;
   /** Brighten the brake bar while ABS works */
   readonly absMark: boolean;
-  /** Wheel turn lock to lock (when the game gives no angle) */
+  /** Wheel rotation */
   readonly wheelRange: number;
-  /** Found */
+  /** Taken from */
   readonly extremesMode: "CORNER" | "LAP";
   /** Change that counts as a corner or a straight */
   readonly swing: number;
@@ -54,7 +52,6 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   "theme": "ANASTASIA",
-  "fontSize": 15,
   "opacity": 0.8,
   "radius": 6,
   "accentLine": true,

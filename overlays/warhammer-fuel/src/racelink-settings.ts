@@ -16,8 +16,6 @@
 export interface Settings {
   /** Theme */
   readonly theme: "ember" | "graphite" | "tide" | "clear";
-  /** Size */
-  readonly fontSize: number;
   /** Background opacity */
   readonly opacity: number;
   /** Animations */
@@ -34,15 +32,15 @@ export interface Settings {
   readonly showQualify: boolean;
   /** Last lap */
   readonly showLast: boolean;
-  /** My figure */
+  /** My consumption */
   readonly showCustom: boolean;
-  /** My figure: fuel per lap, in the unit shown (0 is off) */
+  /** My consumption per lap */
   readonly customPerLap: number;
   /** Unit */
   readonly units: "auto" | "liters" | "usGallons" | "imperialGallons" | "kilograms";
   /** Fuel at the end */
   readonly extraMode: "spare" | "lapLess" | "lapMore";
-  /** Cushion added to a refuel of one unit or more */
+  /** Margin on a refuel */
   readonly cushion: number;
   /** Colour the level when two laps or less are left */
   readonly warnLowFuel: boolean;
@@ -50,7 +48,6 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   "theme": "ember",
-  "fontSize": 16,
   "opacity": 0.7,
   "animations": true,
   "showLevel": true,

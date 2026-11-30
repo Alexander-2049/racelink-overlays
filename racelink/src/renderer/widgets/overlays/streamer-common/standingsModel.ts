@@ -44,30 +44,38 @@ export const defaultStandingsOptions: StandingsOptions = {
 const whole = (value: number): number => Math.max(0, Math.floor(value));
 
 /**
- * The rows of one class to show, as an inclusive range of zero-based indexes.
+ * The rows of one class to show, as zero-based indexes in place order.
  * `referenceAt` is the focused car's index in the class, or -1 for another class.
- * Returns `null` when the class has nothing to show.
+ * Your class shows its first `topRows` places and a window of `bottomRows`
+ * round your car (it ends at the last place near the end of the field); when
+ * the two meet they are one run from the first place. Another class shows its
+ * first `multiclassRows`. Returns `null` when the class has nothing to show.
  */
-export const visibleRange = (
+export const visibleRows = (
   count: number,
   referenceAt: number,
   options: StandingsOptions,
-): readonly [number, number] | null => {
+): readonly number[] | null => {
   if (count <= 0) return null;
-  const top = whole(options.topRows);
-  const bottom = whole(options.bottomRows);
-  const total = top + bottom;
+  const span = (from: number, to: number): number[] =>
+    Array.from({ length: Math.max(0, to - from + 1) }, (_, at) => from + at);
   if (referenceAt < 0) {
     const rows = Math.min(count, whole(options.multiclassRows));
-    return rows === 0 ? null : [0, rows - 1];
+    return rows === 0 ? null : span(0, rows - 1);
   }
-  if (count <= total) return [0, count - 1];
-  const below = Math.ceil(bottom / 2);
-  const above = Math.floor(bottom / 2);
-  if (referenceAt + below - 1 < total) return [0, total - 1];
-  if (referenceAt < top) return [0, top - 1];
-  if (referenceAt + above >= count) return [count - bottom, count - 1];
-  return [referenceAt - above, referenceAt + below - 1];
+  const top = whole(options.topRows);
+  const bottom = whole(options.bottomRows);
+  if (count <= top + bottom) return span(0, count - 1);
+  if (bottom === 0) return referenceAt < top ? span(0, top - 1) : [...span(0, top - 1), referenceAt];
+  let start = referenceAt - Math.floor(bottom / 2);
+  let end = start + bottom - 1;
+  if (end > count - 1) {
+    end = count - 1;
+    start = end - bottom + 1;
+  }
+  // The window meets the top: one run from the first place.
+  if (start <= top) return span(0, Math.max(end, top + bottom - 1));
+  return [...span(0, top - 1), ...span(start, end)];
 };
 
 /** `0` a lone row, `1` first of a run, `-1` last of a run, `null` inside it. */
@@ -228,9 +236,9 @@ export const buildStandings = (input: StandingsInput): StandingsGroupModel[] => 
     const referenceAt = isReferenceClass
       ? entry.drivers.findIndex((driver) => driver.carIdx === reference.carIdx)
       : -1;
-    const range = visibleRange(entry.drivers.length, referenceAt, options);
-    if (range === null) return [];
-    const shown = entry.drivers.slice(range[0], range[1] + 1);
+    const visible = visibleRows(entry.drivers.length, referenceAt, options);
+    if (visible === null) return [];
+    const shown = visible.flatMap((index) => entry.drivers[index] ?? []);
     const leader = entry.drivers[0];
     const rows = shown.map((driver, at): StandingsRowModel => {
       const isLeader = (classPosition(driver) ?? 0) === (classPosition(leader ?? driver) ?? 0);

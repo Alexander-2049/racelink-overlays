@@ -16,16 +16,20 @@
 export interface Settings {
   /** Theme */
   readonly theme: "ember" | "graphite" | "tide" | "clear";
-  /** Size */
+  /** Text size */
   readonly fontSize: number;
   /** Background opacity */
   readonly opacity: number;
   /** Twitch channel */
   readonly channel: string;
+  /** YouTube channel or broadcast */
+  readonly youtube: string;
   /** Messages shown at most */
   readonly maxMessages: number;
   /** Hide a message after (0 keeps it) */
   readonly hideAfterSeconds: number;
+  /** Twitch or YouTube logo before each message */
+  readonly showPlatform: boolean;
   /** Badges */
   readonly showBadges: boolean;
   /** Emotes as pictures */
@@ -47,8 +51,10 @@ export const defaultSettings: Settings = {
   "fontSize": 15,
   "opacity": 0.6,
   "channel": "warhammerracing",
+  "youtube": "@WarhammerRacing",
   "maxMessages": 50,
   "hideAfterSeconds": 0,
+  "showPlatform": true,
   "showBadges": true,
   "showEmotes": true,
   "boldText": false,

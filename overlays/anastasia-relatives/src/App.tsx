@@ -15,7 +15,8 @@ import {
   type RelativeRow,
 } from '../../../racelink/src/renderer/widgets/overlays/streamer-common';
 import { relativesColumnHasData } from '../../../racelink/src/renderer/widgets/overlays/anastasia-common/columnData.ts';
-import { fitBoardAttribute, fitRowAttribute, useFitBoard } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useFitBoard.ts';
+import { fitBoardAttribute, fitRowAttribute, useFitBoard, useViewportSize } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useFitBoard.ts';
+import { emOf, fitColumns } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/fitColumns.ts';
 import { rowKeyAttribute, useTableMotion } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useTableMotion.ts';
 import type { Settings } from './racelink-settings';
 import { classOrOverallPlace } from '../../../racelink/src/renderer/widgets/overlays/model/liveOrder.ts';
@@ -26,11 +27,14 @@ type CarRow = Extract<RelativeRow, { kind: 'car' }>;
 
 const renderHz = 6;
 
+/** Columns a narrow window leaves out first, so the text keeps its size. */
+const dropOrder: readonly ColumnId[] = ['ratingChange', 'flag', 'brand', 'pit', 'licence', 'number', 'classStripe', 'rating'];
+
 const widths: Readonly<Record<ColumnId, string>> = {
   classStripe: '0.3em',
   position: '2.2em',
   number: '3.2em',
-  name: 'minmax(6em, 1fr)',
+  name: 'minmax(8em, 1fr)',
   flag: '1.7em',
   brand: '1.6em',
   pit: '4.6em',
@@ -49,7 +53,13 @@ const clockText = (seconds: number, twelve: boolean): string => {
   return `${String(hours % 12 === 0 ? 12 : hours % 12)}:${minutes} ${hours < 12 ? 'AM' : 'PM'}`;
 };
 
-const cell = (column: ColumnId, row: CarRow, settings: Settings, isTeamRacing: boolean | null): ReactNode => {
+const cell = (
+  column: ColumnId,
+  row: CarRow,
+  settings: Settings,
+  isTeamRacing: boolean | null,
+  multiclass: boolean,
+): ReactNode => {
   const { driver } = row;
   const info = driverInfo(driver, settings.nameFormat, isTeamRacing);
   switch (column) {
@@ -63,7 +73,11 @@ const cell = (column: ColumnId, row: CarRow, settings: Settings, isTeamRacing: b
       );
     case 'number':
       return (
-        <span key={column} className="rl-num">
+        <span
+          key={column}
+          className={multiclass ? 'rl-num rl-num--class' : 'rl-num'}
+          style={multiclass ? ({ '--cls': driver.classColor } as CSSProperties) : undefined}
+        >
           {info.carNumber === '' ? '' : `#${info.carNumber}`}
         </span>
       );
@@ -135,8 +149,20 @@ const cell = (column: ColumnId, row: CarRow, settings: Settings, isTeamRacing: b
 export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Settings> }>) {
   const { telemetry, settings } = useOverlay(overlay, renderHz);
   const { session, drivers, weather, car } = telemetry;
-  const configured = settings.columns.filter((column) => column.visible).map((column) => column.id);
-  const fit = useFitBoard(configured.join(), 10, 1);
+  const viewport = useViewportSize();
+  const configured = fitColumns({
+    columns: settings.columns.filter((column) => column.visible).map((column) => column.id),
+    widthEm: (column) => emOf(widths[column], 8),
+    dropOrder,
+    gapEm: 0.45,
+    paddingEm: 1.4,
+    fontPx: settings.fontSize,
+    viewportWidth: viewport.width,
+  });
+  const fit = useFitBoard(configured.join(), 10, 1, {
+    shapeOf: (n) => ({ rows: n, groups: 0, cuts: 0 }),
+    most: Math.max(1, Math.round(settings.rows)),
+  });
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -155,6 +181,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
     playerOnTrack: car.isOnTrack,
     options: { rows: Math.max(1, Math.min(Math.round(settings.rows), fit.capacity)), excludePit: settings.excludePit, loneQualify: settings.loneQualify },
   });
+  const multiclass = new Set(drivers.filter((driver) => !driver.isPaceCar).map((driver) => driver.classId)).size > 1;
   const motion = useTableMotion({
     items: rows,
     getKey: (row) => (row.kind === 'empty' ? `e${String(row.index)}` : String(row.driver.carIdx)),
@@ -224,7 +251,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
         style={{ '--cols': template } as CSSProperties}
         {...{ [fitBoardAttribute]: '' }}
       >
-        {settings.showHeader && <div className="rl-header">{items}</div>}
+        {settings.showHeader && <div className="rl-header fx-carbon">{items}</div>}
         {rows.map((row) =>
           row.kind === 'empty' ? (
             <div
@@ -236,11 +263,11 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
             <div
               key={row.driver.carIdx}
               {...{ [rowKeyAttribute]: String(row.driver.carIdx), [fitRowAttribute]: '' }}
-              className={`rl-row ${row.isReference ? 'own' : ''} ${
+              className={`rl-row ${row.isReference ? 'own fx-own' : ''} ${
                 settings.lapColors && row.lapping ? 'lapping' : ''
               } ${settings.lapColors && row.lapped ? 'lapped' : ''} ${row.inPit && !row.isReference ? 'inpit' : ''}`}
             >
-              {columns.map((column) => cell(column, row, settings, session.isTeamRacing))}
+              {columns.map((column) => cell(column, row, settings, session.isTeamRacing, multiclass))}
             </div>
           ),
         )}

@@ -31,7 +31,10 @@
 .rl-row > * { min-width: 0; }
 .rl-row.is-empty { visibility: hidden; }
 .rl-row.tone-same { color: var(--b-fg); }
-.rl-row.tone-other { color: var(--b-other-text); }
+/* As in the other relatives: red a lap or more ahead of you, blue a lap or more behind. */
+.rl-row.tone-lapping { color: var(--b-lapping); }
+.rl-row.tone-lapped { color: var(--b-lapped); }
+.rl-row { --fx-own: var(--b-accent); }
 .rl-row.tone-reference { color: var(--b-ref-text); background: rgb(var(--b-ref) / 0.35); border-radius: 0.3em; }
 .rl-row.in-pit { opacity: 0.6; }
 .rl-pos { text-align: right; }
@@ -48,16 +51,22 @@
   color: #fff;
   text-align: center;
 }
+/* Content-wide, left in its column: the rating and its change sit together. */
 .rl-ir {
   display: inline-flex;
-  justify-content: space-between;
-  gap: 0.4em;
+  justify-self: start;
+  gap: 0.25em;
   padding: 0 0.4em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   border-radius: 0.3em;
   background: rgb(238 238 232 / 0.92);
   color: #25271f;
 }
-.rl-ir-change { display: inline-flex; align-items: center; }
+.rl-ir-value { min-width: var(--ir-value, 4ch); text-align: right; }
+/* The arrow keeps one place in the column, the number is right-aligned after it. */
+.rl-ir-change { display: inline-flex; align-items: center; justify-content: space-between; min-width: calc(var(--ir-change, 2ch) + 0.8em); }
+.rl-ir-change .b-icon { width: 0.8em; height: 0.8em; }
 .rl-ir .b-good { color: #2b7d36; }
 .rl-ir .b-bad { color: #b8382b; }
 .rl-gap { text-align: right; }

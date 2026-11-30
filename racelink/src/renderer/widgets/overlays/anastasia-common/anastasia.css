@@ -37,6 +37,13 @@ body,
   --an-chip-fg: #1b1030;
   --an-gear: #f5b82e;
 
+  /* Row highlights (streamer-common/motion/rowEvents.css). */
+  --fx-gain: var(--an-good);
+  --fx-loss: var(--an-bad);
+  --fx-best: var(--an-good);
+  --fx-class-best: var(--an-accent);
+  --fx-own: var(--an-accent);
+
   box-sizing: border-box;
   width: 100%;
   height: 100%;

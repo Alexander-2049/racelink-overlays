@@ -28,9 +28,13 @@ import {
   type StandingsRowModel,
 } from '../../../racelink/src/renderer/widgets/overlays/streamer-common';
 import { standingsColumnHasData } from '../../../racelink/src/renderer/widgets/overlays/anastasia-common/columnData.ts';
-import { alignStyle, fitBoardAttribute, fitRowAttribute, useFitBoard } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useFitBoard.ts';
+import { alignStyle, fitBoardAttribute, fitCutAttribute, fitGroupAttribute, fitRowAttribute, useFitBoard, useViewportSize } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useFitBoard.ts';
+import type { BoardShape } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/fitBoard.ts';
+import { emOf, fitColumns } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/fitColumns.ts';
 import { ghostStyle, rowKeyAttribute, useTableMotion } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useTableMotion.ts';
 import type { Box } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/rowPlan.ts';
+import { useRowEvents, type RowEventsOf } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/useRowEvents.ts';
+import { fxRow, LapFx, RowWash } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/RowFx';
 import type { Settings } from './racelink-settings';
 
 type ColumnId = Settings['columns'][number]['id'];
@@ -40,26 +44,41 @@ type HeaderId = Settings['headerItems'][number]['id'];
 type Entry = Readonly<{ row: StandingsRowModel; at: number }>;
 
 const renderHz = 10;
+
+/** Columns a narrow window leaves out first, so the text keeps its size. */
+const dropOrder: readonly ColumnId[] = [
+  'gainHistory',
+  'bestLap',
+  'ratingChange',
+  'pit',
+  'flag',
+  'brand',
+  'int',
+  'gain',
+  'licence',
+  'number',
+  'rating',
+];
 const infinity = '∞';
 
 /** Width of each column; the name takes what is left. */
 const widths: Readonly<Record<ColumnId, string>> = {
   position: '2.1em',
   classStripe: '0.3em',
-  gain: '3.1em',
-  number: '2.7em',
+  gain: '2.5em',
+  number: '2.4em',
   flag: '1.7em',
-  name: 'minmax(6em, 1fr)',
+  name: 'minmax(9em, 17em)',
   brand: '1.6em',
   licence: '3.2em',
   rating: '3.3em',
   ratingChange: '3em',
-  gap: '3.9em',
-  int: '3.9em',
+  gap: '3.6em',
+  int: '3.4em',
   lastLap: '4.3em',
   bestLap: '4.3em',
-  pit: '6.4em',
-  gainHistory: 'repeat(var(--gain-laps), 2.5em)',
+  pit: '5.4em',
+  gainHistory: 'repeat(var(--gain-laps), 2.4em)',
 };
 
 function Chevron({ up }: Readonly<{ up: boolean }>) {
@@ -89,6 +108,7 @@ type Context = Readonly<{
   isTeamRacing: boolean | null;
   classes: readonly Readonly<{ classId: number | null; bestLapSeconds: number | null }>[];
   showLaps: boolean;
+  eventsOf: RowEventsOf;
 }>;
 
 const cell = (column: ColumnId, row: StandingsRowModel, ctx: Context): ReactNode => {
@@ -181,9 +201,11 @@ const cell = (column: ColumnId, row: StandingsRowModel, ctx: Context): ReactNode
       const mark = settings.markLaps ? lapMark(driver, classBestLap(ctx.classes, driver.classId)) : null;
       return (
         <span key={column} className={`st-time st-lap ${mark ?? ''}`}>
-          {ctx.showLaps && driver.lastLapSeconds !== null
-            ? formatLapTime(driver.lastLapSeconds, settings.lapDecimals)
-            : ''}
+          <LapFx events={ctx.eventsOf(String(driver.carIdx))}>
+            {ctx.showLaps && driver.lastLapSeconds !== null
+              ? formatLapTime(driver.lastLapSeconds, settings.lapDecimals)
+              : ''}
+          </LapFx>
         </span>
       );
     }
@@ -197,7 +219,7 @@ const cell = (column: ColumnId, row: StandingsRowModel, ctx: Context): ReactNode
       if (row.pit !== 'none')
         return (
           <span key={column} className="st-pit">
-            <span className="st-pitnow">PIT</span>
+            <span className="st-pitnow fx-pop">PIT</span>
             <span className="st-ptime">{formatPitTime(driver.pit.timeInPitSeconds)}</span>
           </span>
         );
@@ -240,8 +262,21 @@ const cell = (column: ColumnId, row: StandingsRowModel, ctx: Context): ReactNode
 
 export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Settings> }>) {
   const { telemetry, settings } = useOverlay(overlay, renderHz);
-  const configured = settings.columns.filter((column) => column.visible).map((column) => column.id);
-  const fit = useFitBoard(configured.join(), 10, 1);
+  const viewport = useViewportSize();
+  const configured = fitColumns({
+    columns: settings.columns.filter((column) => column.visible).map((column) => column.id),
+    widthEm: (column) => (column === 'gainHistory' ? settings.gainLaps * 2.4 : emOf(widths[column], 9)),
+    dropOrder,
+    gapEm: 0.4,
+    paddingEm: 1.4,
+    fontPx: settings.fontSize,
+    viewportWidth: viewport.width,
+  });
+  // The fit plans the rows from the shape of the table for each row count (shapeOf, below).
+  const fit = useFitBoard(configured.join(), 10, 1, {
+    shapeOf: (n) => shapeOf(n),
+    most: telemetry.drivers.length,
+  });
   const tracker = useRef(new SessionPhaseTracker());
   const { session, drivers, weather } = telemetry;
   const refIdx = referenceCarIdx(session);
@@ -249,6 +284,30 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
   const leaderLaps = drivers.reduce((most, driver) => Math.max(most, driver.lapsCompleted), 0);
   const phase = tracker.current.update({ session, reference, leaderLapsCompleted: leaderLaps });
 
+  const standingsFor = (maxRows: number) =>
+    buildStandings({
+      drivers,
+      classes: session.classes,
+      referenceCarIdx: refIdx,
+      sessionType: session.type,
+      phase,
+      options: {
+        topRows: settings.topRows,
+        bottomRows: settings.bottomRows,
+        numClasses: settings.numClasses,
+        multiclassRows: settings.multiclassRows,
+        condensed: settings.condensed,
+        maxRows,
+      },
+    });
+  const shapeOf = (n: number): BoardShape => {
+    const planned = standingsFor(n);
+    return {
+      rows: planned.reduce((sum, group) => sum + group.rows.length, 0),
+      groups: planned.length,
+      cuts: planned.reduce((sum, group) => sum + group.rows.filter((row) => row.cutBelow).length, 0),
+    };
+  };
   const groups = useMemo(
     () =>
       buildStandings({
@@ -335,7 +394,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
       case 'sof':
         return sof === null ? null : <span key={id}>{`SOF ${formatSof(sof)}`}</span>;
       case 'drivers':
-        return carCount === 0 ? null : <span key={id}>{`${String(carCount)} cars`}</span>;
+        return carCount === 0 ? null : <span key={id}>{`${String(carCount)} ${carCount === 1 ? "car" : "cars"}`}</span>;
       case 'incidents':
         return incidents?.count === null || incidents === undefined ? null : (
           <span key={id}>{`✕ ${String(incidents.count)}${incidents.limit === null ? '' : `/${String(incidents.limit)}`}`}</span>
@@ -350,12 +409,27 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
     '--an-radius': `${String(settings.radius)}px`,
     '--gain-laps': String(settings.gainLaps),
   } as CSSProperties;
+  const shownRows = groups.flatMap((group) => group.rows);
+  const eventsOf = useRowEvents(
+    shownRows.map((row) => {
+      const mark = lapMark(row.driver, classBestLap(session.classes, row.driver.classId));
+      return {
+        key: String(row.driver.carIdx),
+        place: row.position,
+        lastLapSeconds: row.driver.lastLapSeconds,
+        isPersonalBest: mark === 'personal',
+        isClassBest: mark === 'class',
+      };
+    }),
+    settings.animations,
+  );
   const ctx: Context = {
     settings,
     reference,
     isTeamRacing: session.isTeamRacing,
     classes: session.classes,
     showLaps: phase !== 'grid' || !isRace,
+    eventsOf,
   };
 
   const entries: Entry[] = groups.flatMap((group) => group.rows.map((row, at) => ({ row, at })));
@@ -378,7 +452,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
   const template = columns
     .map((column) =>
       column === 'gainHistory'
-        ? `repeat(var(--gain-laps), ${motion.track(column, '2.5em')})`
+        ? `repeat(var(--gain-laps), ${motion.track(column, '2.4em')})`
         : motion.track(column, widths[column], '4em'),
     )
     .join(' ');
@@ -387,11 +461,14 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
     return (
       <div
         key={ghost === undefined ? row.driver.carIdx : `gone${String(row.driver.carIdx)}`}
-        className={`st-row ${row.isReference ? 'own' : ''} ${at % 2 === 1 ? 'odd' : ''} ${row.cutBelow ? 'cut' : ''}`}
+        className={`st-row ${row.isReference ? 'own fx-own' : ''} ${at % 2 === 1 ? 'odd' : ''} ${row.cutBelow ? 'cut' : ''} ${row.pit !== 'none' && !row.isReference ? 'pit' : ''}`}
         style={ghost === undefined ? undefined : ghostStyle(ghost)}
         {...{ [rowKeyAttribute]: String(row.driver.carIdx) }}
+        {...fxRow}
         {...(ghost === undefined ? { [fitRowAttribute]: '' } : { 'data-fx-ghost': '' })}
+        {...(ghost === undefined && row.cutBelow ? { [fitCutAttribute]: '' } : {})}
       >
+        {ghost === undefined && <RowWash events={eventsOf(String(row.driver.carIdx))} />}
         {columns.map((column) => cell(column, row, ctx))}
       </div>
     );
@@ -410,12 +487,14 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
         style={{ '--cols': template } as CSSProperties}
         {...{ [fitBoardAttribute]: '' }}
       >
-        {settings.showHeader && <div className="st-header">{headerItems}</div>}
+        {settings.showHeader && <div className="st-header fx-carbon">{headerItems}</div>}
         {groups.map((group, groupAt) => (
-          <div key={group.classId ?? 'none'} className="st-group">
+          <div key={group.classId ?? 'none'} className="st-group" {...{ [fitGroupAttribute]: '' }}>
             {groupAt > 0 && (
-              <div className="st-classsep" style={{ color: group.color }}>
-                {group.className}
+              <div className="st-classsep" style={{ '--cls': group.color } as CSSProperties}>
+                <span className="st-classname">{group.className}</span>
+                {group.strengthOfField !== null && <span>{`SOF ${formatSof(group.strengthOfField)}`}</span>}
+                <span>{`${String(group.driverCount)} ${group.driverCount === 1 ? "car" : "cars"}`}</span>
               </div>
             )}
             {group.rows.map((row, at) => renderRow({ row, at }))}

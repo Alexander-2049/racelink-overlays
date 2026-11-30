@@ -16,6 +16,9 @@ const designHeight = 110;
  * Scales the panel's text, and with it everything drawn in em, to the window:
  * by its height, and down further when the parts would not fit its width.
  */
+/** Text size of the panel at the default window; it scales with the window from there. */
+const designFontSize = 15;
+
 const useFitPanel = (fontSize: number, layoutKey: string) => {
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -105,7 +108,11 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
       case 'gear':
         return (
           <div key={part} className="pd-gear">
-            <b className="pd-gearnum">{formatGear(car.gear)}</b>
+            <b className="pd-gearnum">
+              <span key={formatGear(car.gear)} className="fx-gear">
+                {formatGear(car.gear)}
+              </span>
+            </b>
             <span className="pd-speed">
               {formatSpeed(car.speedKph, imperial)}
               {settings.showUnit && <small>{` ${unit}`}</small>}
@@ -116,10 +123,14 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
         return settings.showMax || settings.showMin ? (
           <div key={part} className="pd-ext">
             {settings.showMax && (
-              <span style={{ color: settings.maxColor }}>{max === null ? '--' : formatSpeed(max, imperial)}</span>
+              <span key={max === null ? 'none' : formatSpeed(max, imperial)} className={max === null ? 'pd-none' : 'fx-tick'} style={{ color: settings.maxColor }}>
+                {max === null ? '—' : formatSpeed(max, imperial)}
+              </span>
             )}
             {settings.showMin && (
-              <span style={{ color: settings.minColor }}>{min === null ? '--' : formatSpeed(min, imperial)}</span>
+              <span key={min === null ? 'none' : formatSpeed(min, imperial)} className={min === null ? 'pd-none' : 'fx-tick'} style={{ color: settings.minColor }}>
+                {min === null ? '—' : formatSpeed(min, imperial)}
+              </span>
             )}
           </div>
         ) : null;
@@ -142,12 +153,11 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
 
   const shownParts = settings.parts.filter((part) => part.visible).map((part) => part.id);
   const panel = useFitPanel(
-    settings.fontSize,
+    designFontSize,
     [shownParts.join(), settings.showClutch, settings.pedalPercent, settings.showUnit, settings.showMax, settings.showMin].join(),
   );
 
   const style = {
-    '--an-size': `${String(settings.fontSize)}px`,
     '--an-opacity': String(settings.opacity),
     '--an-radius': `${String(settings.radius)}px`,
   } as CSSProperties;

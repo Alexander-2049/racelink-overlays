@@ -156,6 +156,29 @@ export const IconBadge = ({ kind }: Readonly<{ kind: string }>) => {
           />
         </svg>
       );
+    case 'member':
+      return (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="m8 1.8 1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4 4.1 13.6 5 9.3l-3.2-3 4.3-.5Z"
+            fill="currentColor"
+          />
+        </svg>
+      );
+    case 'verified':
+      return (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.5" fill="currentColor" opacity="0.28" />
+          <path
+            d="m5 8.2 2 2 4-4.4"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 16 16" aria-hidden="true">

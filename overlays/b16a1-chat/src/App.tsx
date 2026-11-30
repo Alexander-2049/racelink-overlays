@@ -1,13 +1,16 @@
-import type { RacelinkOverlay } from '@racelink/overlay';
+import { twitchChannel, youtubeSource, type RacelinkOverlay } from '@racelink/overlay';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { ChatMessage } from '../../../racelink/src/shared/overlay-api/fields/stream';
 import { themeVars } from '../../../racelink/src/renderer/widgets/overlays/b16a1-common/themes.ts';
 import { useOverlay } from '../../../racelink/src/renderer/widgets/overlays/b16a1-common/useOverlay';
+import { PlatformLogo } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/PlatformLogo';
 import {
   ChatClock,
+  chatKey,
+  chatStatus,
   hasHighlight,
   messageText,
-  normalizeChannel,
+  platformOf,
   visibleChat,
 } from '../../../racelink/src/renderer/widgets/overlays/streamer-common/index.ts';
 import type { Settings } from './racelink-settings';
@@ -28,6 +31,9 @@ const badgeGlyphs: Readonly<Record<string, Readonly<{ color: string; path: strin
   subscriber: { color: '#7a52c9', path: 'M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6L7.1 19.2 8 13.7 4 9.8 9.5 9z' },
   partner: { color: '#7a52c9', path: 'M5 12l5 5 9-10' },
   premium: { color: '#3d8fd1', path: 'M4 9l4 3 4-6 4 6 4-3-2 9H6z' },
+  // YouTube: a channel member and a verified channel.
+  member: { color: '#2ba640', path: 'M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6L7.1 19.2 8 13.7 4 9.8 9.5 9z' },
+  verified: { color: '#717680', path: 'M6 12.5l4 4 8-9' },
 };
 
 function Badge({ name }: Readonly<{ name: string }>) {
@@ -49,11 +55,15 @@ function Message({
 }: Readonly<{ message: ChatMessage; settings: Settings; highlighted: boolean }>) {
   const nameStyle: CSSProperties | undefined = message.color ? { color: message.color } : undefined;
   return (
-    <li className={`ch-message${highlighted ? ' is-highlight' : ''}${message.isAction ? ' is-action' : ''}`}>
+    <li
+      className={`ch-message fx-enter${highlighted ? ' is-highlight' : ''}${message.isAction ? ' is-action' : ''}${message.amount !== null ? ' is-paid' : ''}`}
+    >
+      {settings.showPlatform && <PlatformLogo platform={platformOf(message)} className="ch-logo" />}
       {settings.showBadges && message.badges.map((badge) => <Badge key={badge} name={badge} />)}
       <b className="ch-name" style={nameStyle}>
         {message.displayName}
       </b>{' '}
+      {message.amount !== null && <span className="ch-amount">{message.amount}</span>}
       <span className="ch-text" style={message.isAction ? nameStyle : undefined}>
         {message.fragments.map((fragment, at) =>
           fragment.emoteUrl && settings.showEmotes ? (
@@ -83,14 +93,17 @@ export default function App({ overlay }: Readonly<{ overlay: Overlay }>) {
     };
   }, []);
 
-  // The demo chat talks on its own channel, whatever channel is set.
-  const channel = status === 'demo' ? 'racelink' : normalizeChannel(settings.channel);
+  // The demo chat talks on its own chats, whatever is set.
+  const demo = status === 'demo';
+  const channel = demo ? 'racelink' : (twitchChannel(settings.channel) ?? '');
+  const youtube = demo ? '@racelink' : youtubeSource(settings.youtube);
   const arrivals = clock.current.observe(chat.messages, now);
   const shown = visibleChat(
     chat.messages,
     arrivals,
     {
       channel,
+      youtube,
       maxMessages: settings.maxMessages,
       hideAfterSeconds: settings.hideAfterSeconds,
       hiddenUsers: words(settings.hiddenUsers),
@@ -122,15 +135,8 @@ export default function App({ overlay }: Readonly<{ overlay: Overlay }>) {
     };
   });
 
-  const named = chat.channels.includes(channel);
-  const hint =
-    channel === ''
-      ? 'Set the Twitch channel in the overlay settings.'
-      : !named
-        ? `Channel: ${channel}`
-        : !chat.connected
-          ? 'Connecting to Twitch chat...'
-          : '';
+  // Before the first message, in the layout editor: what each chat does.
+  const hints = editMode && ordered.length === 0 && !demo ? chatStatus(chat, channel, youtube) : [];
 
   const style = { ...themeVars(settings.theme, settings.opacity), '--ch-size': `${String(settings.fontSize)}px` } as CSSProperties;
   return (
@@ -138,14 +144,19 @@ export default function App({ overlay }: Readonly<{ overlay: Overlay }>) {
       <ol ref={list} className="ch-list">
         {ordered.map((message) => (
           <Message
-            key={message.id}
+            key={chatKey(message)}
             message={message}
             settings={settings}
             highlighted={highlight.length > 0 && hasHighlight(messageText(message), highlight)}
           />
         ))}
       </ol>
-      {editMode && hint !== '' && ordered.length === 0 && <div className="b-hint">{hint}</div>}
+      {hints.map((hint) => (
+        <div key={hint.text} className="b-hint ch-hint">
+          {hint.platform !== null && <PlatformLogo platform={hint.platform} className="ch-logo" />}
+          {hint.text}
+        </div>
+      ))}
     </div>
   );
 }

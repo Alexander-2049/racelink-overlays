@@ -28,12 +28,12 @@ export interface Settings {
   readonly radius: number;
   /** Draws per second */
   readonly fps: number;
+  /** Show the grid */
+  readonly showGrid: boolean;
   /** Grid lines */
   readonly gridLines: number;
   /** Grid opacity */
   readonly gridOpacity: number;
-  /** Show the grid */
-  readonly showGrid: boolean;
   /** Throttle */
   readonly showThrottle: boolean;
   /** Throttle colour */
@@ -59,12 +59,12 @@ export const defaultSettings: Settings = {
   "seconds": 8,
   "thickness": 2,
   "fill": false,
-  "opacity": 0.05,
+  "opacity": 0.8,
   "radius": 6,
   "fps": 30,
+  "showGrid": true,
   "gridLines": 3,
   "gridOpacity": 0.25,
-  "showGrid": true,
   "showThrottle": true,
   "throttleColor": "#4ade80",
   "showBrake": true,

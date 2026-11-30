@@ -26,6 +26,8 @@ export interface Settings {
   readonly animations: boolean;
   /** Hide empty columns */
   readonly hideEmptyColumns: boolean;
+  /** Demo data */
+  readonly demoData: "race" | "battle" | "pit" | "long" | "noRatings" | "few" | "oneClass" | "empty";
   /** Top places */
   readonly topRows: number;
   /** Places around you */
@@ -65,10 +67,11 @@ export const defaultSettings: Settings = {
   "fontSize": 14,
   "animations": true,
   "hideEmptyColumns": true,
+  "demoData": "race",
   "topRows": 5,
   "bottomRows": 15,
   "condensed": true,
-  "numClasses": 3,
+  "numClasses": 4,
   "multiclassRows": 3,
   "columns": [
     {

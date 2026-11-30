@@ -56,6 +56,11 @@
   padding: 0.1em 0;
 }
 
+/* No extreme yet: a quiet dash in its colour. */
+.pd-none {
+  opacity: 0.45;
+}
+
 .pd-barcell {
   display: flex;
   flex-direction: column;

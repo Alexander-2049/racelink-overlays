@@ -2,9 +2,10 @@
 // properties (`--b-*`) that base.css reads; every overlay of the set takes its
 // `theme` setting from `themeIds`, and the first is the default.
 //
-// The default, `b16a1`, is the streamer's look (near-black panels, a lime
-// accent, yellow and red for the details) turned down so it does not tire the
-// eye next to a game. `vivid` is the same palette at full strength.
+// The default, `b16a1`, is the streamer's look, taken from his iRacing livery
+// (near-black, neon lime, white, and a blue fading to light blue for the
+// details), turned down so it does not tire the eye next to a game. `vivid` is
+// the same palette at full strength.
 // Pure: no React, no DOM.
 
 export const themeIds = ['b16a1', 'vivid', 'graphite', 'ocean', 'paper'] as const;
@@ -35,8 +36,9 @@ type Tokens = Readonly<{
   warn: string;
   /** Text of the focused car. */
   refText: string;
-  /** Text of cars in other classes. */
-  otherText: string;
+  /** Text of cars a lap or more ahead of the focused car, and behind it. */
+  lapping: string;
+  lapped: string;
   /** Text shadow / halo, for text drawn without a panel. */
   shadow: string;
   /** Throttle, brake, clutch. */
@@ -56,44 +58,46 @@ const tokens: Readonly<Record<ThemeId, Tokens>> = {
   b16a1: {
     bg: '19 20 16',
     alt: '34 36 28',
-    ref: '66 74 24',
-    fg: '#e7e9dd',
-    dim: '#9da28e',
-    accent: '#b6d13d',
+    ref: '62 72 14',
+    fg: '#e9ebe2',
+    dim: '#9ea395',
+    accent: '#cbe03a',
     accentInk: '#14160c',
     good: '#82cc6c',
     bad: '#d8695b',
     warn: '#d9c04b',
-    refText: '#e3cf62',
-    otherText: '#d8695b',
+    refText: '#e6f29a',
+    lapping: '#ec7b6e',
+    lapped: '#7fb0ec',
     shadow: '#000000',
     throttle: '#7ec96a',
     brake: '#d8695b',
-    clutch: '#6aa5d9',
+    clutch: '#6a96d7',
     abs: '#e3b341',
-    licence: '#3f7fd6',
+    licence: '#3f7ec7',
     fontStyle: 'normal',
     fontWeight: '600',
   },
   vivid: {
     bg: '8 8 6',
     alt: '28 30 18',
-    ref: '78 98 0',
+    ref: '84 102 0',
     fg: '#ffffff',
-    dim: '#aeb39a',
-    accent: '#d7ff00',
+    dim: '#b0b4a2',
+    accent: '#e6fd0a',
     accentInk: '#000000',
     good: '#5bff4a',
     bad: '#ff4d3d',
     warn: '#ffd800',
-    refText: '#ffe600',
-    otherText: '#ff5a4a',
+    refText: '#f2ff6a',
+    lapping: '#ff6a5a',
+    lapped: '#8fc0ff',
     shadow: '#000000',
     throttle: '#4bff3a',
     brake: '#ff3b30',
-    clutch: '#3aa0ff',
+    clutch: '#4f8ff0',
     abs: '#ffc400',
-    licence: '#1f6fff',
+    licence: '#3f7ec7',
     fontStyle: 'italic',
     fontWeight: '800',
   },
@@ -109,7 +113,8 @@ const tokens: Readonly<Record<ThemeId, Tokens>> = {
     bad: '#df786d',
     warn: '#dfc06a',
     refText: '#a9c8fa',
-    otherText: '#df786d',
+    lapping: '#df786d',
+    lapped: '#8ab4f8',
     shadow: '#000000',
     throttle: '#7bc98b',
     brake: '#df786d',
@@ -131,7 +136,8 @@ const tokens: Readonly<Record<ThemeId, Tokens>> = {
     bad: '#e68a7a',
     warn: '#e8c872',
     refText: '#7fdcec',
-    otherText: '#e68a7a',
+    lapping: '#e68a7a',
+    lapped: '#6cc0ec',
     shadow: '#000000',
     throttle: '#6fd0a0',
     brake: '#e68a7a',
@@ -153,7 +159,8 @@ const tokens: Readonly<Record<ThemeId, Tokens>> = {
     bad: '#b8382b',
     warn: '#8d6e00',
     refText: '#6b5200',
-    otherText: '#b8382b',
+    lapping: '#b8382b',
+    lapped: '#2a6db5',
     shadow: '#ffffff',
     throttle: '#2b7d36',
     brake: '#b8382b',
@@ -189,7 +196,8 @@ export const themeVars = (value: unknown, opacityPercent: number): Record<string
     '--b-bad': t.bad,
     '--b-warn': t.warn,
     '--b-ref-text': t.refText,
-    '--b-other-text': t.otherText,
+    '--b-lapping': t.lapping,
+    '--b-lapped': t.lapped,
     '--b-shadow': t.shadow,
     '--b-throttle': t.throttle,
     '--b-brake': t.brake,

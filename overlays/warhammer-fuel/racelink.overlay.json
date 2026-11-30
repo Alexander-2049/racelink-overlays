@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "warhammer-fuel",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "Warhammer Fuel Calculator",
   "category": "strategy",
   "description": "Fuel in the style of Warhammer Racing's stream: fuel in the tank and laps in the race, then rows for the average of your last clean laps, your qualifying lap and your last lap (and a figure you type): fuel per lap, laps the tank lasts, fuel to add and fuel left at the flag. A PIT badge lights in the pit lane.",
@@ -60,16 +60,6 @@
                 ]
               },
               {
-                "key": "fontSize",
-                "label": "Size",
-                "type": "number",
-                "default": 16,
-                "min": 8,
-                "max": 48,
-                "step": 1,
-                "unit": "px"
-              },
-              {
                 "key": "opacity",
                 "label": "Background opacity",
                 "type": "number",
@@ -83,7 +73,7 @@
                 "label": "Animations",
                 "type": "boolean",
                 "default": true,
-                "description": "Rows slide to their new place, cars and columns appear and leave smoothly. Off when the system asks for reduced motion."
+                "description": "Rows of figures fade in and out when they are switched on or off, and a figure fades in when it changes (once a lap). Off when the system asks for reduced motion."
               }
             ]
           }
@@ -134,18 +124,22 @@
               },
               {
                 "key": "showCustom",
-                "label": "My figure",
+                "label": "My consumption",
                 "type": "boolean",
                 "default": false
               },
               {
                 "key": "customPerLap",
-                "label": "My figure: fuel per lap, in the unit shown (0 is off)",
+                "label": "My consumption per lap",
                 "type": "number",
                 "default": 0,
                 "min": 0,
                 "max": 500,
-                "step": 0.01
+                "step": 0.01,
+                "description": "In the unit shown; 0 leaves the row empty.",
+                "visibleIf": {
+                  "showCustom": true
+                }
               }
             ]
           },
@@ -202,12 +196,13 @@
               },
               {
                 "key": "cushion",
-                "label": "Cushion added to a refuel of one unit or more",
+                "label": "Margin on a refuel",
                 "type": "number",
                 "default": 0.5,
                 "min": 0,
                 "max": 10,
-                "step": 0.1
+                "step": 0.1,
+                "description": "Added to the fuel to add when a refuel of one unit or more is needed, in the unit shown."
               },
               {
                 "key": "warnLowFuel",
@@ -220,5 +215,10 @@
         ]
       }
     ]
+  },
+  "workshop": {
+    "publishedFileId": "3848332172",
+    "tags": [],
+    "visibility": "public"
   }
 }

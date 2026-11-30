@@ -54,7 +54,10 @@ function Pair({ label, value, tone }: Readonly<{ label: string | null; value: st
   return (
     <div className="fu-cell">
       <span className="fu-cell-label">{label ?? ' '}</span>
-      <span className={tone === undefined ? 'fu-cell-value' : `fu-cell-value ${tone}`}>{value}</span>
+      {/* A new figure (once a lap) fades in; the key replays it. */}
+      <span key={value} className={tone === undefined ? 'fu-cell-value fx-tick' : `fu-cell-value fx-tick ${tone}`}>
+        {value}
+      </span>
     </div>
   );
 }
@@ -102,7 +105,6 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
   const levelTone = low === 2 ? 'bad' : low === 1 ? 'warn' : '';
 
   const style = {
-    '--an-size': `${String(settings.fontSize)}px`,
     '--an-opacity': String(settings.opacity),
     '--an-radius': `${String(settings.radius)}px`,
     ...(settings.colorMode === 'CUSTOM'
@@ -123,7 +125,10 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
               {settings.showLevel && (
                 <div className="fu-cell fu-cell--big">
                   <span className="fu-cell-label fu-light">Fuel Level</span>
-                  <span className={`fu-cell-value ${levelTone}`}>{fuelFigure(toUnit(fuel.levelLiters, unit))}</span>
+                  <span className={`fu-cell-value ${levelTone}`}>
+                    {fuelFigure(toUnit(fuel.levelLiters, unit))}
+                    <span className="fu-unit">{unit.symbol}</span>
+                  </span>
                 </div>
               )}
               {settings.showLapsInRace && (
@@ -162,7 +167,6 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
               );
             })}
           </div>
-          <div className="fu-unit">{unit.symbol}</div>
         </div>
       </FitStage>
     </div>

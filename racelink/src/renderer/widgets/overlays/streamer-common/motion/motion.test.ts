@@ -196,3 +196,55 @@ test('limiting a table that fits changes nothing', () => {
   });
   assert.deepEqual(limitStandingsRows(groups, 500), groups);
 });
+
+test('a short window keeps the cars round you and every class leader before far rows', () => {
+  const drivers = [
+    ...Array.from({ length: 14 }, (_, at) =>
+      makeDriver({ carIdx: at, position: at + 1, classPosition: at + 1, classId: 1, isFocused: at === 8 }),
+    ),
+    ...[2, 3, 4].flatMap((classId) =>
+      Array.from({ length: 4 }, (_, at) =>
+        makeDriver({ carIdx: classId * 20 + at, position: 14 + classId * 4 + at, classPosition: at + 1, classId }),
+      ),
+    ),
+  ];
+  const groups = buildStandings({
+    drivers,
+    classes: [],
+    referenceCarIdx: 8,
+    sessionType: 'race',
+    phase: 'racing',
+    options: { ...defaultStandingsOptions, topRows: 3, bottomRows: 9, numClasses: 4, multiclassRows: 3, maxRows: 12 },
+  });
+  assert.equal(groups.length, 4);
+  assert.equal(groups.reduce((sum, group) => sum + group.rows.length, 0), 12);
+  const main = groups[0]?.rows.map((row) => row.driver.carIdx) ?? [];
+  for (const near of [0, 5, 6, 7, 8, 9, 10, 11]) assert.ok(main.includes(near), String(near));
+  for (const group of groups.slice(1)) assert.equal(group.rows[0]?.position, 1);
+});
+
+import { boardHeight, planCapacity, type BoardShape } from './fitBoard.ts';
+
+test('a board of rows, groups and breaks has the height of its parts', () => {
+  const m = { base: 30, firstGroupExtra: 0, otherGroupExtra: 20, rowPitch: 10, cutExtra: 4 };
+  assert.equal(boardHeight({ rows: 5, groups: 2, cuts: 1 }, m), 30 + 20 + 50 + 4);
+  assert.equal(boardHeight({ rows: 0, groups: 0, cuts: 0 }, m), 30);
+});
+
+test('capacity: the most rows that fit, never fewer in a taller window', () => {
+  const m = { base: 30, firstGroupExtra: 0, otherGroupExtra: 25, rowPitch: 10, cutExtra: 0 };
+  // Rows 1-6 are your class; the 7th opens a second class (a header), the 10th a third.
+  const shapeOf = (n: number): BoardShape => ({ rows: n, groups: n >= 10 ? 3 : n >= 7 ? 2 : 1, cuts: 0 });
+  let previous = 0;
+  for (let height = 40; height <= 300; height += 1) {
+    const capacity = planCapacity(height, m, shapeOf, 20);
+    assert.ok(capacity >= previous, `height ${String(height)}: ${String(capacity)} < ${String(previous)}`);
+    assert.ok(capacity === 1 || boardHeight(shapeOf(capacity), m) <= height + 0.5);
+    previous = capacity;
+  }
+  // 6 rows (90) fit 115; the 7th needs its class header: 30 + 25 + 70 = 125.
+  assert.equal(planCapacity(115, m, shapeOf, 20), 6);
+  assert.equal(planCapacity(125, m, shapeOf, 20), 7);
+  assert.equal(planCapacity(10, m, shapeOf, 20), 1);
+  assert.equal(planCapacity(1000, m, shapeOf, 20), 20);
+});

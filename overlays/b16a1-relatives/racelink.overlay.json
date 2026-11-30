@@ -2,11 +2,11 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "b16a1-relatives",
-  "version": "1.1.0",
+  "version": "1.3.0",
   "name": "b16a1 Relatives",
   "author": "Racelink",
   "category": "race",
-  "description": "Relatives in the style of the b16a1series stream: the cars just ahead of and behind the one you watch, in the order they run on the track, with the place, car number, name, licence, iRating with its projected change and the time to you.\n\nYour own row is highlighted, cars of your class are white and cars of other classes tinted, numbers wear the class colour. A header gives the fuel left, strength of field, incidents and the clock, a footer the lap and the time left. The settings add more rows, pit and lap marks, car brands and flags, and swap the header items.\n\nFive themes: the stream's colours softened for a game, the same at full strength, graphite, ocean and a light one.",
+  "description": "Relatives in the style of the b16a1series stream: the cars just ahead of and behind the one you watch, in the order they run on the track, with the place, car number, name, licence, iRating with its projected change and the time to you.\n\nYour own row is highlighted, names are white on your lap, red a lap or more ahead of you and blue a lap or more behind, as in the other relatives; numbers wear the class colour. A header gives the fuel left, strength of field, incidents and the clock, a footer the lap and the time left. The settings add more rows, pit and lap marks, car brands and flags, and swap the header items.\n\nFive themes: the stream's colours softened for a game, the same at full strength, graphite, ocean and a light one.",
   "entry": "index.html",
   "games": [
     "iracing",
@@ -100,7 +100,7 @@
                 "step": 1,
                 "unit": "px",
                 "default": 17,
-                "description": "The largest size of the text; a smaller window shows fewer rows or scales the table down."
+                "description": "Size of the text in pixels. A window too narrow for every column leaves out the least needed ones first, then shrinks the table; a short window shows fewer rows."
               },
               {
                 "key": "animations",
@@ -115,6 +115,47 @@
                 "type": "boolean",
                 "default": true,
                 "description": "A column with nothing in any row (no iRating offline, no pit stops yet) is left out; it opens when data arrives."
+              },
+              {
+                "key": "demoData",
+                "type": "select",
+                "label": "Demo data",
+                "description": "The situation the demo shows, to try the overlay on it. Only the demo (no game, or the demo mode in Racelink) changes; a real session is shown as it is.",
+                "default": "race",
+                "options": [
+                  {
+                    "value": "race",
+                    "label": "A race (four classes)"
+                  },
+                  {
+                    "value": "battle",
+                    "label": "Overtakes and best laps"
+                  },
+                  {
+                    "value": "pit",
+                    "label": "Pit stops and cars laps down"
+                  },
+                  {
+                    "value": "long",
+                    "label": "Long names, big numbers"
+                  },
+                  {
+                    "value": "noRatings",
+                    "label": "No iRating or licence (other games)"
+                  },
+                  {
+                    "value": "few",
+                    "label": "Few cars"
+                  },
+                  {
+                    "value": "oneClass",
+                    "label": "One class"
+                  },
+                  {
+                    "value": "empty",
+                    "label": "No cars"
+                  }
+                ]
               }
             ]
           }
@@ -160,6 +201,13 @@
                 "label": "Mark cars a lap ahead or behind (race)",
                 "type": "boolean",
                 "default": false
+              },
+              {
+                "key": "colorByLap",
+                "label": "Colour cars a lap ahead and a lap behind",
+                "type": "boolean",
+                "default": true,
+                "description": "Red: a lap or more ahead of you. Blue: a lap or more behind. White: on your lap."
               }
             ]
           }

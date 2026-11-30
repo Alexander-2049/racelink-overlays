@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "warhammer-weather",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Warhammer Weather",
   "category": "weather",
   "description": "Track wetness, precipitation and wind in one card, as on Warhammer Racing's stream: how wet the track is (with a seven step scale), how hard it rains (smoothed, with a trend) and where the wind blows and how fast. Each block can be switched off and moved.",
@@ -58,16 +58,6 @@
                     "label": "Clear (almost no panel)"
                   }
                 ]
-              },
-              {
-                "key": "fontSize",
-                "label": "Size",
-                "type": "number",
-                "default": 15,
-                "min": 8,
-                "max": 48,
-                "step": 1,
-                "unit": "px"
               },
               {
                 "key": "opacity",
@@ -202,5 +192,10 @@
         ]
       }
     ]
+  },
+  "workshop": {
+    "publishedFileId": "3848332776",
+    "tags": [],
+    "visibility": "public"
   }
 }

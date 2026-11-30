@@ -16,6 +16,10 @@ const moveMs = 260;
 const enterMs = 280;
 const leaveMs = 220;
 const columnMs = 280;
+/** A table that fills from empty (shown, a session, the demo) lets its rows in one after another. */
+const entranceMs = 460;
+const entranceStaggerMs = 28;
+const entranceWindowMs = 900;
 const defaultHoldMs = 4000;
 
 /** Motion is off when the viewer asks the system for less of it. */
@@ -122,6 +126,9 @@ export function useTableMotion<T, C extends string>(options: TableMotionOptions<
     boxes: new Map(),
   });
   const ghostRows = useRef(new Map<string, { item: T; box: Box; until: number }>());
+  // Until when rows that appear join the entrance, and whether the last layout reached the screen.
+  const entranceUntil = useRef(0);
+  const painted = useRef(true);
   const keys = new Set(items.map(getKey));
   if (!active || options.ghosts !== true) {
     ghostRows.current.clear();
@@ -153,7 +160,36 @@ export function useTableMotion<T, C extends string>(options: TableMotionOptions<
 
     if (active) {
       const plan = planRows(committed.current.boxes, boxes);
-      if (!plan.reset) {
+      const time = performance.now();
+      if (committed.current.boxes.size === 0 && boxes.size > 0) {
+        entranceUntil.current = time + entranceWindowMs;
+        // The panel fades in under the rows, so nothing pops.
+        root.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+      }
+      if (time < entranceUntil.current) {
+        // The entrance: every row not in yet slides in, top to bottom. The rows
+        // the fit adds or moves meanwhile join it; nothing slides from a layout
+        // that was never on screen.
+        const waiting = [...elements.values()]
+          .filter((element) => element.dataset.fxIn !== '1')
+          .sort((a, b) => (boxes.get(a.getAttribute(rowKeyAttribute) ?? '')?.top ?? 0) - (boxes.get(b.getAttribute(rowKeyAttribute) ?? '')?.top ?? 0));
+        const since = time - (entranceUntil.current - entranceWindowMs);
+        waiting.forEach((element, order) => {
+          element.dataset.fxIn = '1';
+          element.animate(
+            [
+              { opacity: 0, transform: 'translateX(-0.6em)' },
+              { opacity: 1, transform: 'translateX(0)' },
+            ],
+            {
+              duration: entranceMs,
+              delay: Math.max(0, order * entranceStaggerMs - since * 0.5),
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              fill: 'backwards',
+            },
+          );
+        });
+      } else if (!plan.reset && painted.current) {
         for (const { key, dy } of plan.moves) {
           const element = elements.get(key);
           if (element === undefined) continue;
@@ -174,6 +210,11 @@ export function useTableMotion<T, C extends string>(options: TableMotionOptions<
       }
     }
     committed.current = { items: new Map(items.map((item) => [getKey(item), item])), boxes };
+    // The next layout may come before a paint (the fit settling): it is not animated from this one.
+    painted.current = false;
+    requestAnimationFrame(() => {
+      painted.current = true;
+    });
   });
 
   // Column widths are animated by a CSS variable per column, set every frame.

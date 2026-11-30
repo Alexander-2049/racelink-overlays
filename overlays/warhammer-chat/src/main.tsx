@@ -4,6 +4,7 @@ import { mountOverlay } from '../../../racelink/src/renderer/widgets/overlays/wa
 import App from './App';
 import { defaultSettings, type Settings } from './racelink-settings';
 import './frame.css';
+import '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/rowEvents.css';
 import './chat.css';
 
 const overlay = createOverlay<Settings>({

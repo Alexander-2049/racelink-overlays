@@ -1,4 +1,4 @@
-/* Warhammer Twitch Chat: whole messages on a calm panel, newest at the bottom. */
+/* Warhammer Chat (Twitch and YouTube): whole messages on a calm panel, newest at the bottom. */
 .wh-chat {
   display: flex;
 }
@@ -65,12 +65,40 @@
 .wh-badge--vip {
   color: #e59ad0;
 }
+.wh-badge--member {
+  color: #2ba640;
+}
 .wh-badge--subscriber,
 .wh-badge--founder {
   color: var(--wh-accent);
 }
+/* An emote is larger than the text but never makes its line taller: the rows keep one rhythm. */
 .wh-emote {
   height: 1.5em;
   vertical-align: middle;
-  margin: -0.2em 0.05em;
+  margin: -0.32em 0.05em;
+}
+/* The platform's logo in its brand colours. */
+.wh-logo {
+  width: 1.05em;
+  height: 1.05em;
+  margin-right: 0.3em;
+  vertical-align: -0.15em;
+}
+/* A Super Chat: its amount in an accent chip, the message on a soft wash. */
+.wh-amount {
+  margin-right: 0.35em;
+  padding: 0.02em 0.35em;
+  border-radius: 0.2em;
+  background: var(--wh-accent);
+  color: var(--wh-pill-fg);
+  font-size: 0.85em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.wh-message--paid {
+  margin: 0 -0.3em;
+  padding: 0 0.3em;
+  border-radius: 0.25em;
+  background: var(--wh-accent-soft);
 }

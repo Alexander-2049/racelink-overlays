@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "b16a1-standings",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "b16a1 Standings",
   "author": "Racelink",
   "category": "race",
@@ -100,14 +100,14 @@
                 "step": 1,
                 "unit": "px",
                 "default": 14,
-                "description": "The largest size of the text; a smaller window shows fewer rows or scales the table down."
+                "description": "Size of the text in pixels. A window too narrow for every column leaves out the least needed ones first, then shrinks the table; a short window shows fewer rows."
               },
               {
                 "key": "animations",
                 "label": "Animations",
                 "type": "boolean",
                 "default": true,
-                "description": "Rows slide to their new place, cars and columns appear and leave smoothly. Off when the system asks for reduced motion."
+                "description": "Rows slide to their new place, cars and columns appear and leave smoothly; a car that gains or loses a place lights up for a moment and a new best lap glows once. Off when the system asks for reduced motion."
               },
               {
                 "key": "hideEmptyColumns",
@@ -115,6 +115,47 @@
                 "type": "boolean",
                 "default": true,
                 "description": "A column with nothing in any row (no iRating offline, no pit stops yet) is left out; it opens when data arrives."
+              },
+              {
+                "key": "demoData",
+                "type": "select",
+                "label": "Demo data",
+                "description": "The situation the demo shows, to try the overlay on it. Only the demo (no game, or the demo mode in Racelink) changes; a real session is shown as it is.",
+                "default": "race",
+                "options": [
+                  {
+                    "value": "race",
+                    "label": "A race (four classes)"
+                  },
+                  {
+                    "value": "battle",
+                    "label": "Overtakes and best laps"
+                  },
+                  {
+                    "value": "pit",
+                    "label": "Pit stops and cars laps down"
+                  },
+                  {
+                    "value": "long",
+                    "label": "Long names, big numbers"
+                  },
+                  {
+                    "value": "noRatings",
+                    "label": "No iRating or licence (other games)"
+                  },
+                  {
+                    "value": "few",
+                    "label": "Few cars"
+                  },
+                  {
+                    "value": "oneClass",
+                    "label": "One class"
+                  },
+                  {
+                    "value": "empty",
+                    "label": "No cars"
+                  }
+                ]
               }
             ]
           }
@@ -135,7 +176,7 @@
                 "max": 40,
                 "step": 1,
                 "default": 5,
-                "description": "Always shown from the top of your class."
+                "description": "The first places of your class, always shown. The window height sets how many rows fit in all: when not every row fits, the cars farthest from you and the back rows of the other classes go first."
               },
               {
                 "key": "bottomRows",
@@ -145,7 +186,7 @@
                 "max": 40,
                 "step": 1,
                 "default": 15,
-                "description": "A window of rows around your car below the top. When your class has no more cars than top plus this, all of them show."
+                "description": "A window of places round the car you watch, after a short break below the top; when the two meet they are one run."
               },
               {
                 "key": "condensed",
@@ -166,7 +207,8 @@
                 "min": 1,
                 "max": 8,
                 "step": 1,
-                "default": 3
+                "default": 4,
+                "description": "Your class first, then the others in the order their leaders run."
               },
               {
                 "key": "multiclassRows",
@@ -175,7 +217,8 @@
                 "min": 0,
                 "max": 20,
                 "step": 1,
-                "default": 3
+                "default": 3,
+                "description": "The first places of each other class."
               }
             ]
           }
@@ -349,7 +392,7 @@
                 "max": 30,
                 "step": 0.5,
                 "default": 12.5,
-                "description": "In letter widths."
+                "description": "Width of the names in letter widths. A narrow window takes up to a quarter off it before it leaves out columns."
               },
               {
                 "key": "ratingFormat",
@@ -506,5 +549,10 @@
         ]
       }
     ]
+  },
+  "workshop": {
+    "publishedFileId": "3848331240",
+    "tags": [],
+    "visibility": "public"
   }
 }

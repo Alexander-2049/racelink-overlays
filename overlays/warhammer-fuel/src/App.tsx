@@ -55,7 +55,10 @@ function Pair({ label, value }: Readonly<{ label: string | null; value: string }
   return (
     <div className="wh-cell">
       <span className="wh-cell-label">{label ?? ' '}</span>
-      <span className="wh-mono wh-cell-value">{value}</span>
+      {/* A new figure (once a lap) fades in; the key replays it. */}
+      <span key={value} className="wh-mono wh-cell-value fx-tick">
+        {value}
+      </span>
     </div>
   );
 }
@@ -103,7 +106,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
   const levelTone = low === 2 ? 'wh-bad' : low === 1 ? 'wh-warn' : '';
 
   return (
-    <Root theme={settings.theme} opacity={settings.opacity} fontSize={settings.fontSize} className="wh-fuel">
+    <Root theme={settings.theme} opacity={settings.opacity} fontSize={16} className="wh-fuel">
       <FitStage>
       <div className="wh-panel">
         {(settings.showLevel || settings.showLapsInRace || settings.showPitBadge) && (
@@ -113,6 +116,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
                 <span className="wh-cell-label wh-light">Fuel Level</span>
                 <span className={`wh-mono wh-cell-value ${levelTone}`}>
                   {fuelFigure(toUnit(fuel.levelLiters, unit))}
+                  <span className="wh-unit wh-dim">{unit.symbol}</span>
                 </span>
               </div>
             )}
@@ -157,7 +161,6 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
             );
           })}
         </div>
-        <div className="wh-unit wh-dim">{unit.symbol}</div>
       </div>
       </FitStage>
     </Root>

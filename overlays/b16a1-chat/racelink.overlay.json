@@ -2,11 +2,11 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "b16a1-chat",
-  "version": "1.0.0",
-  "name": "b16a1 Twitch Chat",
+  "version": "1.2.0",
+  "name": "b16a1 Chat",
   "author": "Racelink",
   "category": "other",
-  "description": "Twitch chat in the style of the b16a1series stream: no panel, light text with a dark halo, the sender's badges and coloured name, emotes inline; the oldest messages leave at the top as new ones arrive. Racelink reads the chat anonymously, you cannot write in it.\n\nMessages of bots, commands and old messages can be hidden; words can be highlighted.\n\nFive themes: the stream's colours softened for a game, the same at full strength, graphite, ocean and a light one.",
+  "description": "The Twitch and YouTube chats in the style of the b16a1series stream: no panel, light text with a dark halo, the platform's logo, the sender's badges and coloured name, emotes inline, Super Chats with their amount; the oldest messages leave at the top as new ones arrive. The channels are settings (twitch.tv/b16a1series and youtube.com/@b16a1series by default); leave one empty to show only the other. Racelink reads the chats anonymously, you cannot write in them.\n\nMessages of bots, commands and old messages can be hidden; words can be highlighted.\n\nFive themes: the stream's colours softened for a game, the same at full strength, graphite, ocean and a light one.",
   "entry": "index.html",
   "games": "*",
   "size": {
@@ -37,7 +37,17 @@
                 "type": "text",
                 "maxLength": 25,
                 "default": "b16a1series",
-                "role": "twitchChannel"
+                "role": "twitchChannel",
+                "description": "As in twitch.tv/<channel>. Empty: no Twitch chat."
+              },
+              {
+                "key": "youtube",
+                "label": "YouTube channel or broadcast",
+                "type": "text",
+                "maxLength": 200,
+                "default": "@b16a1series",
+                "role": "youtubeChannel",
+                "description": "@channel or a channel link: the chat of its live broadcasts (up to three). A broadcast link: only its chat. Empty: no YouTube chat."
               },
               {
                 "key": "maxMessages",
@@ -116,7 +126,14 @@
                 "max": 60,
                 "step": 1,
                 "unit": "px",
-                "default": 22
+                "default": 22,
+                "description": "Size of the messages in pixels."
+              },
+              {
+                "key": "showPlatform",
+                "label": "Twitch or YouTube logo before each message",
+                "type": "boolean",
+                "default": true
               },
               {
                 "key": "showBadges",
@@ -162,7 +179,7 @@
                 "type": "text",
                 "maxLength": 200,
                 "default": "",
-                "description": "Logins separated by commas, for example bots: nightbot, streamelements."
+                "description": "Twitch logins or YouTube names separated by commas, for example bots: nightbot, streamelements."
               },
               {
                 "key": "hideCommands",
@@ -183,5 +200,10 @@
         ]
       }
     ]
+  },
+  "workshop": {
+    "publishedFileId": "3848302736",
+    "tags": [],
+    "visibility": "public"
   }
 }

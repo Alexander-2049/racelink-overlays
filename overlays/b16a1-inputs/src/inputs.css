@@ -1,25 +1,29 @@
 .in-root { display: flex; flex-direction: column; gap: 6px; }
 .in-pedals { flex: 1 1 0; min-height: 0; container-type: size; }
+/* One unit of the design: a hundredth of the height, smaller when the window is too narrow
+   for the default proportions (262 x 110), so nothing is cut at the right. */
 .in-panel {
+  --u: min(1cqh, 0.42cqw);
   box-sizing: border-box;
-  height: 100%;
+  height: calc(100 * var(--u));
   width: max-content;
   max-width: 100%;
   display: flex;
   align-items: stretch;
-  gap: 5cqh;
-  padding: 8cqh 10cqh 8cqh 8cqh;
-  border-radius: 20cqh;
-  font-size: 30cqh;
+  gap: calc(5 * var(--u));
+  padding: calc(8 * var(--u)) calc(10 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u));
+  border-radius: calc(20 * var(--u));
+  font-size: calc(30 * var(--u));
 }
-.in-bars { display: flex; gap: 6cqh; }
+.in-bars { display: flex; gap: calc(6 * var(--u)); }
 .in-bar {
   position: relative;
-  width: 14cqh;
+  width: calc(14 * var(--u));
   display: flex;
   align-items: flex-end;
-  border-radius: 2cqh;
-  background: rgb(var(--b-alt) / 0.9);
+  border-radius: calc(2 * var(--u));
+  /* The empty part shows, so a bar reads as a level, not a stub. */
+  background: color-mix(in srgb, var(--b-fg) 13%, transparent);
   overflow: hidden;
 }
 .in-fill { position: relative; width: 100%; }

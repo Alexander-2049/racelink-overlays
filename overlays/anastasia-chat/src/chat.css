@@ -21,10 +21,26 @@
   font-weight: 700;
 }
 
-.ch-channel {
+.ch-channels {
+  display: flex;
+  gap: 0.8em;
+  min-width: 0;
   margin-left: auto;
   color: var(--an-dim);
   font-size: 0.85em;
+}
+
+.ch-channel {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ch-header b {
+  white-space: nowrap;
 }
 
 .ch-list {
@@ -59,8 +75,29 @@
   font-weight: 700;
 }
 
+/* A Super Chat: its amount in a chip, the message on a warm wash. */
+.ch-amount {
+  margin-right: 0.4em;
+  padding: 0.05em 0.4em;
+  border-radius: 0.3em;
+  background: var(--an-warn);
+  color: #16110a;
+  font-size: 0.85em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ch-message.paid {
+  margin: 0 -0.4em;
+  padding: 0.18em 0.4em;
+  border-radius: 0.3em;
+  background: color-mix(in srgb, var(--an-warn) 16%, transparent);
+}
+
 .ch-twitch,
+.ch-youtube,
 .ch-badge {
+  flex: none;
   width: 1.05em;
   height: 1.05em;
   margin-right: 0.3em;
@@ -70,6 +107,14 @@
 
 .ch-twitch {
   color: #9146ff;
+}
+
+.ch-youtube {
+  color: #ff0033;
+}
+
+.ch-youtube path {
+  fill: #fff;
 }
 
 .ch-twitch path {
@@ -103,7 +148,16 @@
   color: #8b5cf6;
 }
 
+.ch-badge.member {
+  color: #2ba640;
+}
+
+.ch-badge.verified {
+  color: #717680;
+}
+
 .ch-badge.vip path,
+.ch-badge.member path,
 .ch-badge.subscriber path {
   fill: #fff;
   stroke: none;
@@ -113,16 +167,23 @@
   fill: #fff;
 }
 
+/* An emote is larger than the text but never makes its line taller: the rows keep one rhythm. */
 .ch-emote {
   height: 1.5em;
-  margin: -0.2em 0.1em;
+  margin: -0.32em 0.1em;
   vertical-align: middle;
 }
 
 .ch-hint {
+  display: flex;
+  align-items: center;
   margin: 0;
   padding: 0.6em 0.8em;
   color: var(--an-dim);
   font-size: 0.85em;
   font-weight: 500;
+}
+
+.ch-hint + .ch-hint {
+  padding-top: 0;
 }

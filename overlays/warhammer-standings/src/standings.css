@@ -3,8 +3,10 @@
   display: flex;
   align-items: flex-start;
 }
+/* As wide as its columns (the name grows to 15em), never wider than the window. */
 .wh-panel {
-  width: 100%;
+  width: max-content;
+  max-width: 100%;
   border-left: 0.18em solid var(--wh-accent);
   border-radius: 0.25em;
   overflow: hidden;
@@ -42,6 +44,10 @@
 }
 .wh-row--ref .wh-name {
   color: var(--wh-ref-fg);
+}
+/* A car in the pit lane steps back; its pit figures do not. */
+.wh-row--inpit > :not(.wh-tag--pit):not(.wh-warn) {
+  opacity: 0.5;
 }
 /* Rows were left out below this one. */
 .wh-row--cut {

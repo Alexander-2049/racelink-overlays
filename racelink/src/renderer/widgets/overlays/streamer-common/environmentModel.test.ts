@@ -8,12 +8,6 @@ import {
   windView,
   wetnessLevel,
 } from './environmentModel.ts';
-import {
-  alongsidePosition,
-  offsetMetersFromFractions,
-  spotterFromRadar,
-  spotterView,
-} from './spotterModel.ts';
 
 test('wind speed in km/h and mph, and the arrow points where it blows to', () => {
   const view = windView({ windSpeedMps: 10, windDirectionRad: 0 });
@@ -74,38 +68,4 @@ test('precipitation is smoothed and has a trend', () => {
   assert.equal(falling.trend, 'steady');
   tracker.update(null, 300_000);
   tracker.update(Number.NaN, 301_000);
-});
-
-test('spotter state to a view', () => {
-  assert.deepEqual(spotterView('clear'), { left: 0, right: 0, active: false });
-  assert.deepEqual(spotterView('both'), { left: 1, right: 1, active: true });
-  assert.deepEqual(spotterView('twoLeft'), { left: 2, right: 0, active: true });
-  assert.deepEqual(spotterView('right'), { left: 0, right: 1, active: true });
-  assert.deepEqual(spotterView('off'), { left: 0, right: 0, active: false });
-});
-
-test('radar cars alongside', () => {
-  const radar = {
-    rangeMeters: 30,
-    vehicleWidthMeters: 2,
-    vehicleLengthMeters: 4.5,
-    nearestLeftMeters: null,
-    nearestRightMeters: null,
-    cars: [
-      { carIdx: 2, xMeters: -2.2, yMeters: 1 },
-      { carIdx: 3, xMeters: 2.0, yMeters: -4 },
-      { carIdx: 4, xMeters: 2.0, yMeters: 12 },
-      { carIdx: 5, xMeters: 9, yMeters: 0 },
-    ],
-  } as unknown as Parameters<typeof spotterFromRadar>[0];
-  assert.deepEqual(spotterFromRadar(radar), { left: 1, right: 1, active: true });
-  assert.deepEqual(spotterFromRadar(null), { left: 0, right: 0, active: false });
-});
-
-test('the line between the cars: ahead, behind, level and across the start line', () => {
-  assert.equal(alongsidePosition(2, 4, 4), 0.5);
-  assert.equal(alongsidePosition(-8, 4, 4), -1);
-  assert.equal(alongsidePosition(0, 4, 4), 0);
-  assert.ok(Math.abs(offsetMetersFromFractions(0.999, 0.001, 1000) - 2) < 1e-9);
-  assert.ok(Math.abs(offsetMetersFromFractions(0.001, 0.999, 1000) + 2) < 1e-9);
 });

@@ -13,9 +13,10 @@
   border-radius: 0.25em;
   background: var(--wh-surface);
 }
+/* The same four columns as the rows below, so the figures line up. */
 .wh-top {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   align-items: center;
   margin-bottom: 0.7em;
 }
@@ -58,6 +59,7 @@
   color: var(--wh-fg);
 }
 .wh-pitbadge {
+  grid-column: 4;
   justify-self: start;
   padding: 0.05em 0.6em;
   border: 1px solid var(--wh-faint);
@@ -71,9 +73,10 @@
   background: var(--wh-accent);
   border-color: var(--wh-accent);
 }
+/* The unit after the fuel level. */
 .wh-unit {
-  position: absolute;
-  right: 0.6em;
-  bottom: 0.25em;
-  font-size: 0.65em;
+  margin-left: 0.2em;
+  font-size: 0.5em;
+  font-weight: 600;
+  opacity: 0.75;
 }

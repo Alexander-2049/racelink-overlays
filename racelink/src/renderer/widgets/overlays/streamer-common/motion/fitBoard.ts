@@ -59,3 +59,50 @@ export const fitStep = (m: FitMeasure): FitResult => {
   }
   return { scale, capacity: Math.max(1, capacity), overflowRows };
 };
+
+/** What a board holds when it may draw `n` rows: its rows, class groups and breaks. */
+export type BoardShape = Readonly<{ rows: number; groups: number; cuts: number }>;
+
+export type BoardMeasure = Readonly<{
+  /** Height of the board without its groups (header strip, footer, padding). */
+  base: number;
+  /** Height a group adds besides its rows: the first group's, and any other's. */
+  firstGroupExtra: number;
+  otherGroupExtra: number;
+  /** One row with the gap after it. */
+  rowPitch: number;
+  /** What a break below a row adds. */
+  cutExtra: number;
+}>;
+
+/** The height of a board of this shape. */
+export const boardHeight = (shape: BoardShape, m: BoardMeasure): number =>
+  m.base +
+  (shape.groups > 0 ? m.firstGroupExtra + (shape.groups - 1) * m.otherGroupExtra : 0) +
+  shape.rows * m.rowPitch +
+  shape.cuts * m.cutExtra;
+
+/**
+ * The most rows that fit `available`: the largest n whose shape fits. The
+ * shapes grow with n (a board of more rows keeps every row of a smaller one),
+ * so a taller window never shows fewer rows, and the answer depends only on the
+ * window and the data, not on what was drawn before.
+ */
+export const planCapacity = (
+  available: number,
+  measure: BoardMeasure,
+  shapeOf: (n: number) => BoardShape,
+  most: number,
+): number => {
+  const fits = (n: number): boolean => boardHeight(shapeOf(n), measure) <= available + 0.05;
+  if (most <= 1 || !fits(1)) return 1;
+  if (fits(most)) return most;
+  let low = 1;
+  let high = most;
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2);
+    if (fits(mid)) low = mid;
+    else high = mid;
+  }
+  return low;
+};

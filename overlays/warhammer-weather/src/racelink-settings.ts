@@ -16,8 +16,6 @@
 export interface Settings {
   /** Theme */
   readonly theme: "ember" | "graphite" | "tide" | "clear";
-  /** Size */
-  readonly fontSize: number;
   /** Background opacity */
   readonly opacity: number;
   /** Blocks */
@@ -38,7 +36,6 @@ export interface Settings {
 
 export const defaultSettings: Settings = {
   "theme": "ember",
-  "fontSize": 15,
   "opacity": 0.72,
   "blocks": [
     {

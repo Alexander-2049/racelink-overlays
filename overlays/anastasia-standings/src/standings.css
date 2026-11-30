@@ -8,8 +8,10 @@
   justify-content: flex-end;
 }
 
+/* As wide as its columns (the name grows to 17em), never wider than the window. */
 .st-panel {
-  width: 100%;
+  width: max-content;
+  max-width: 100%;
 }
 
 .st-header {
@@ -27,11 +29,33 @@
 }
 
 .st-classsep {
-  padding: 0.3em 0.7em 0.1em;
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  margin-top: 0.2em;
+  padding: 0.4em 0.85em 0.2em;
+  border-top: 1px solid var(--an-line);
+  color: var(--an-dim);
   font-size: 0.8em;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+
+.st-classname {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--cls, var(--an-fg));
+  letter-spacing: 0.07em;
+}
+
+.st-classname::before {
+  content: '';
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 0.15em;
+  background: var(--cls, var(--an-accent));
 }
 
 .st-row {
@@ -54,6 +78,11 @@
 .st-row.own .st-name,
 .st-row.own .st-num {
   color: var(--an-own-fg);
+}
+
+/* A car in the pit lane steps back; its PIT badge does not. */
+.st-row.pit > :not(.st-pit) {
+  opacity: 0.5;
 }
 
 .st-row.cut {

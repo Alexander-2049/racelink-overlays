@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@racelink/overlay/racelink-overlay.schema.json",
   "apiVersion": 2,
   "id": "b16a1-wind",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "b16a1 Wind",
   "author": "Racelink",
   "category": "weather",
@@ -152,5 +152,10 @@
         ]
       }
     ]
+  },
+  "workshop": {
+    "publishedFileId": "3848331434",
+    "tags": [],
+    "visibility": "public"
   }
 }

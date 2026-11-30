@@ -16,7 +16,7 @@
 export interface Settings {
   /** Theme */
   readonly theme: "ANASTASIA" | "NEUTRAL" | "MIDNIGHT" | "ROSE";
-  /** Size */
+  /** Text size */
   readonly fontSize: number;
   /** Background opacity */
   readonly opacity: number;
@@ -28,14 +28,16 @@ export interface Settings {
   readonly showHeader: boolean;
   /** Header text */
   readonly title: string;
-  /** Twitch mark before each message */
+  /** Twitch or YouTube logo before each message */
   readonly showPlatform: boolean;
-  /** Badges (streamer, moderator, VIP, subscriber) */
+  /** Badges (streamer, moderator, VIP, subscriber, member) */
   readonly showBadges: boolean;
   /** Emotes as pictures */
   readonly showEmotes: boolean;
   /** Twitch channel */
   readonly channel: string;
+  /** YouTube channel or broadcast */
+  readonly youtube: string;
   /** Messages shown */
   readonly maxMessages: number;
   /** Hide a message after (0 keeps them) */
@@ -60,6 +62,7 @@ export const defaultSettings: Settings = {
   "showBadges": true,
   "showEmotes": true,
   "channel": "anastasia_striking",
+  "youtube": "@AnastasiaStriking",
   "maxMessages": 12,
   "hideAfter": 0,
   "hideCommands": true,

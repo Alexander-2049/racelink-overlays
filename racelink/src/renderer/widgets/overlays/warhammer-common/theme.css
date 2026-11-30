@@ -23,6 +23,12 @@
   --wh-surface-alt: color-mix(in srgb, var(--wh-panel-alt) calc(var(--wh-opacity) * 100%), transparent);
   --wh-surface-head: color-mix(in srgb, var(--wh-panel-head) calc(var(--wh-opacity) * 100%), transparent);
   --wh-accent-soft: color-mix(in srgb, var(--wh-accent) 20%, transparent);
+  /* Row highlights (streamer-common/motion/rowEvents.css). */
+  --fx-gain: var(--wh-good);
+  --fx-loss: var(--wh-bad);
+  --fx-best: var(--wh-good);
+  --fx-class-best: var(--wh-best);
+  --fx-own: var(--wh-accent);
 }
 .wh-root *,
 .wh-root *::before,
@@ -196,12 +202,16 @@
   min-width: 2.6em;
   text-align: center;
 }
+/* Fixed widths, so every row's pills end at the same place (a 3-digit
+   iRating and an 11.2k one alike) and the columns after them line up. */
 .wh-licence {
+  width: max(2.6em, calc(var(--wh-lic-ch, 4) * 1ch + 1em));
   background: var(--wh-licence, #0153db);
   color: var(--wh-licence-fg, #fff);
   filter: saturate(0.88) brightness(0.95);
 }
 .wh-irating {
+  width: calc(5ch + 1em);
   background: color-mix(in srgb, var(--wh-pill) 18%, transparent);
   color: var(--wh-fg);
 }

@@ -5,6 +5,7 @@ import {
   anonymousJoinCommands,
   ChatClock,
   chatMessageOf,
+  chatStatus,
   defaultChatOptions,
   hasHighlight,
   isValidChannel,
@@ -13,8 +14,10 @@ import {
   visibleChat,
 } from './chatModel.ts';
 
-const message = (id: string, user: string, text: string, channel = 'racelink') => ({
+const message = (id: string, user: string, text: string, channel = 'racelink', platform: 'twitch' | 'youtube' = 'twitch') => ({
   id,
+  platform,
+  amount: null,
   channel,
   user,
   displayName: user,
@@ -135,4 +138,40 @@ test('highlight words match whole words only', () => {
   assert.equal(hasHighlight('spitting', ['pit']), false);
   assert.equal(hasHighlight('hello', []), false);
   assert.equal(hasHighlight('hello', ['  ']), false);
+});
+
+test('a Twitch channel and a YouTube source together; the same id on both is two messages', () => {
+  const clock = new ChatClock();
+  const messages = [
+    message('1', 'a', 'twitch one'),
+    message('1', 'UCx', 'youtube one', '@racelink', 'youtube'),
+    message('2', 'UCy', 'other youtube', '@else', 'youtube'),
+    { ...message('3', 'UCbot', 'spam', '@racelink', 'youtube'), displayName: '@SpamBot' },
+  ];
+  const arrivals = clock.observe(messages, 0);
+  assert.equal(arrivals.size, 4);
+  const options = { ...defaultChatOptions, channel: 'racelink', youtube: '@racelink', hiddenUsers: ['@spambot'] };
+  assert.deepEqual(
+    visibleChat(messages, arrivals, options, 0).map((m) => `${m.platform}:${m.id}`),
+    ['twitch:1', 'youtube:1'],
+  );
+  assert.deepEqual(
+    visibleChat(messages, arrivals, { ...options, channel: '' }, 0).map((m) => m.platform),
+    ['youtube'],
+  );
+  assert.deepEqual(visibleChat(messages, arrivals, { ...options, channel: '', youtube: null }, 0), []);
+});
+
+test('chat status before the first message', () => {
+  const chat = { channels: ['racelink'], connected: true, youtube: [] };
+  assert.deepEqual(chatStatus(chat, 'racelink', null), [{ platform: 'twitch', text: 'racelink: no messages yet' }]);
+  assert.equal(chatStatus({ ...chat, connected: false }, 'racelink', null)[0]?.text, 'racelink: connecting…');
+  assert.equal(chatStatus(chat, '', null)[0]?.platform, null);
+  const offline = {
+    ...chat,
+    youtube: [{ source: '@racelink', status: 'offline' as const, channelName: 'Racelink', broadcasts: [] }],
+  };
+  assert.deepEqual(chatStatus(offline, '', '@racelink'), [{ platform: 'youtube', text: 'Racelink: not live now' }]);
+  // An older host sends no YouTube list.
+  assert.equal(chatStatus({ channels: [], connected: false }, '', '@racelink')[0]?.text, '@racelink: connecting…');
 });

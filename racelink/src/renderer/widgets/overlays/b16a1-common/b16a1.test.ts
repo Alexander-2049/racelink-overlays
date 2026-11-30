@@ -66,9 +66,11 @@ test('driver names and session letters', () => {
 });
 
 test('relatives: tone, incidents, fuel, gaps and the lap footer', () => {
-  assert.equal(rowTone({ classId: 1 }, true, 1), 'reference');
-  assert.equal(rowTone({ classId: 1 }, false, 1), 'same');
-  assert.equal(rowTone({ classId: 2 }, false, 1), 'other');
+  assert.equal(rowTone({ isReference: true, lapping: false, lapped: false }), 'reference');
+  assert.equal(rowTone({ isReference: false, lapping: false, lapped: false }), 'same');
+  assert.equal(rowTone({ isReference: false, lapping: true, lapped: false }), 'lapping');
+  assert.equal(rowTone({ isReference: false, lapping: false, lapped: true }), 'lapped');
+  assert.equal(rowTone({ isReference: false, lapping: true, lapped: false }, false), 'same');
   assert.equal(incidentsText({ count: 8, warningInitialLimit: 17, limit: 25 }), '8/17/25');
   assert.equal(incidentsText({ count: 3, warningInitialLimit: null, limit: null }), '3');
   assert.equal(incidentsText({ count: null, warningInitialLimit: 17, limit: 25 }), '');

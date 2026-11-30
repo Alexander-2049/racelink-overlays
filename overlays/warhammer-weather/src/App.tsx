@@ -126,7 +126,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
   if (shown.length === 0) return null;
 
   return (
-    <Root theme={settings.theme} opacity={settings.opacity} fontSize={settings.fontSize} className="wh-weather">
+    <Root theme={settings.theme} opacity={settings.opacity} fontSize={15} className="wh-weather">
       <FitStage>
       <div className={settings.layout === 'horizontal' ? 'wh-card wh-card--row' : 'wh-card'}>
         {shown.map((id) => (

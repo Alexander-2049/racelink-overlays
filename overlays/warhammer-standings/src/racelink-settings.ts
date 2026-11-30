@@ -16,7 +16,7 @@
 export interface Settings {
   /** Theme */
   readonly theme: "ember" | "graphite" | "tide" | "clear";
-  /** Size */
+  /** Text size */
   readonly fontSize: number;
   /** Background opacity */
   readonly opacity: number;
@@ -26,6 +26,8 @@ export interface Settings {
   readonly animations: boolean;
   /** Hide empty columns */
   readonly hideEmptyColumns: boolean;
+  /** Demo data */
+  readonly demoData: "race" | "battle" | "pit" | "long" | "noRatings" | "few" | "oneClass" | "empty";
   /** Show the strip */
   readonly showHeader: boolean;
   /** Strip items */
@@ -42,7 +44,7 @@ export interface Settings {
   readonly multiclassRows: number;
   /** Mark where rows are left out */
   readonly condensed: boolean;
-  /** Class names when there are several */
+  /** Class names above the rows */
   readonly classHeaders: boolean;
   /** Session clock */
   readonly clockMode: "remaining" | "elapsed";
@@ -75,6 +77,7 @@ export const defaultSettings: Settings = {
   "nameFormat": "initialLast",
   "animations": true,
   "hideEmptyColumns": true,
+  "demoData": "race",
   "showHeader": true,
   "headerItems": [
     {
@@ -174,8 +177,8 @@ export const defaultSettings: Settings = {
   ],
   "topRows": 3,
   "bottomRows": 5,
-  "numClasses": 3,
-  "multiclassRows": 3,
+  "numClasses": 4,
+  "multiclassRows": 2,
   "condensed": true,
   "classHeaders": true,
   "clockMode": "remaining",

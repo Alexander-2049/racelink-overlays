@@ -6,6 +6,7 @@ import App from './App';
 import { defaultSettings, type Settings } from './racelink-settings';
 import '../../../racelink/src/renderer/widgets/overlays/b16a1-common/base.css';
 import './frame.css';
+import '../../../racelink/src/renderer/widgets/overlays/streamer-common/motion/rowEvents.css';
 import './inputs.css';
 
 const overlay = createOverlay<Settings>({
