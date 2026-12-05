@@ -6,7 +6,7 @@ import { useViewportSize } from '../r-common/useFitFont';
 import { drawSpeedometer, hudPalette, stage, type SpeedometerState } from './speedometer';
 import { loadTextures, texturesReady, type Rgba } from './textures';
 
-const topics: readonly TelemetryTopic[] = ['connection', 'car', 'vehicle', 'session'];
+const topics: readonly TelemetryTopic[] = ['connection', 'car', 'vehicle', 'session', 'fuel'];
 
 const kphToMph = 0.621371;
 const kpaToPsi = 0.145038;
@@ -26,7 +26,7 @@ const rgba = (hex: string, fallback: Rgba): Rgba => {
 export default function App() {
   const overlay = useRacingOverlay(topics);
   const { values } = overlay.settings;
-  const { car, vehicle, session } = overlay.telemetry;
+  const { car, vehicle, session, fuel } = overlay.telemetry;
   const viewport = useViewportSize();
   const canvas = useRef<HTMLCanvasElement>(null);
   const latest = useRef<SpeedometerState | null>(null);
@@ -34,10 +34,9 @@ export default function App() {
 
   const units = str(values, 'units', 'auto');
   const metric = units === 'auto' ? session.displayUnits !== 'imperial' : units === 'kmh';
-  const fuelShare =
-    car.fuelCapacityLiters && car.fuelCapacityLiters > 0
-      ? car.fuelLiters / car.fuelCapacityLiters
-      : 0;
+  // car.fuelCapacityLiters is null in Assetto Corsa; the fuel topic has the tank there.
+  const capacity = car.fuelCapacityLiters ?? fuel.capacityLiters;
+  const fuelShare = capacity !== null && capacity > 0 ? car.fuelLiters / capacity : 0;
   const battery = vehicle.battery.chargeFraction ?? 0;
   const bar = (source: string) =>
     source === 'fuel' ? fuelShare : source === 'battery' ? battery : 0;

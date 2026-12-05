@@ -1,9 +1,10 @@
 // Relatives for a stream: the cars round the focused car by track position,
 // with empty rows to keep the height, and what marks each row (lapped, lapping,
 // pit, the focused car). Pure; the time to each car is `gaps.relativeSeconds`
-// from the Overlay API.
+// from the Overlay API, estimated from the distance where the game has none.
 import type { DriverTelemetry } from '../../../../shared/overlay-api/fields/drivers';
 import type { SessionTelemetry } from '../../../../shared/overlay-api/fields/session';
+import { relativeSecondsOf, type LapSession } from '../model/relativeTime.ts';
 
 export type RelativesOptions = Readonly<{
   /** Rows in all; the focused car sits in the middle. */
@@ -47,6 +48,8 @@ export type RelativesInput = Readonly<{
   drivers: readonly DriverTelemetry[];
   referenceCarIdx: number | null;
   sessionType: SessionTelemetry['type'];
+  /** Lap length for the time to cars where the game reports only the distance (AC). */
+  session?: LapSession;
   /** The player is on track (for the lone-qualify rule). */
   playerOnTrack?: boolean;
   options?: RelativesOptions;
@@ -98,7 +101,7 @@ export const buildRelatives = (input: RelativesInput): RelativeRow[] => {
       kind: 'car',
       driver,
       isReference,
-      seconds: isReference ? 0 : driver.gaps.relativeSeconds,
+      seconds: isReference ? 0 : relativeSecondsOf(driver, reference, input.session),
       lapping: isRace && !isReference && laps >= 1,
       lapped: isRace && !isReference && laps <= -1,
       inPit: driver.onPitRoad,

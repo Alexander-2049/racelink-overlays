@@ -80,9 +80,14 @@ export const buildWidgetData = (overlay: RacingOverlay): WidgetData => {
       session.lapsTotal ??
       (session.estimatedTotalLaps === null ? null : Math.ceil(session.estimatedTotalLaps)),
     lapsTotalCalculated: session.lapsTotal === null && session.estimatedTotalLaps !== null,
+    // Only iRacing reports laps left; elsewhere they follow from the scheduled laps.
     lapsRemaining:
       session.lapsRemaining ??
-      (session.estimatedLapsRemaining === null ? null : Math.ceil(session.estimatedLapsRemaining)),
+      (session.estimatedLapsRemaining === null
+        ? session.lapsTotal === null
+          ? null
+          : Math.max(0, session.lapsTotal - session.lap + 1)
+        : Math.ceil(session.estimatedLapsRemaining)),
     incidents: iracing?.incidents.count ?? null,
     incidentLimit: iracing?.incidents.limit ?? null,
     sof: session.strengthOfField,
@@ -101,7 +106,12 @@ export const buildWidgetData = (overlay: RacingOverlay): WidgetData => {
     waterTempC: vehicle.engine.waterTemperatureC,
     oilTempC: vehicle.engine.oilTemperatureC,
     fuelLiters: fuel.levelLiters,
-    fuelLapsRemaining: fuel.lapsRemaining,
+    // iRacing and LMU only; the fuel calculator covers the other games.
+    fuelLapsRemaining:
+      fuel.lapsRemaining ??
+      fuel.calculator?.strategies.last5?.lapsRemaining ??
+      fuel.calculator?.strategies.allLaps?.lapsRemaining ??
+      null,
     pushToPassCount: controls.pushToPass.count,
     currentLapSeconds: timing.lap.currentSeconds,
     lastLapSeconds: timing.lap.lastSeconds,

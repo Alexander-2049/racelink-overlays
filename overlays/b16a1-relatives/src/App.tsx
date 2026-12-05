@@ -112,6 +112,7 @@ export default function App({ overlay }: Readonly<{ overlay: Overlay }>) {
     drivers,
     referenceCarIdx: referenceIdx,
     sessionType: session.type,
+    session,
     playerOnTrack: player !== undefined && player.trackSurface === 'onTrack',
     options: {
       rows: rowLimit,

@@ -1,6 +1,7 @@
 import type { DriverTelemetry } from '../../../../shared/overlay-api/fields/drivers';
 import type { RPosition } from '../r-common/driver/model';
 import { classOrOverallPlace, classPlace, liveClassChange, overallPlace } from '../model/liveOrder';
+import { relativeSecondsOf } from '../model/relativeTime';
 import { toPosition, type PositionData } from '../r-common/driver/positions';
 
 export type Gap = Readonly<{ gapValue: number | null; gapMetric: 'seconds' | 'laps' }>;
@@ -124,7 +125,9 @@ export const standingsGroups = (
         gap: gapOf(driver.gaps.toClassLeaderSeconds, driver.gaps.toClassLeaderLaps),
         interval: gapOf(driver.gaps.toAheadSeconds, driver.gaps.toAheadLaps),
         positionsChanged: changed,
-        relativeSeconds: driver.gaps.relativeSeconds === null ? null : -driver.gaps.relativeSeconds,
+        relativeSeconds: ((seconds) => (seconds === null ? null : -seconds))(
+          relativeSecondsOf(driver, context.reference, context.session),
+        ),
         slicedBottom: next !== undefined && next !== index + 1,
       };
     });

@@ -36,6 +36,8 @@ export interface Settings {
   readonly ShowWheel: boolean;
   /** Wheel type */
   readonly WheelType: "iracing" | "simple" | "f1" | "formula" | "gt" | "normal" | "rally" | "truck" | "oldschool" | "ship" | "ascherv2" | "fanatecformula" | "fanatecporsche" | "fanatecpodiumnascar";
+  /** Wheel turns up to */
+  readonly WheelDegrees: number;
   /** Gears */
   readonly ShowGear: boolean;
   /** Speed */
@@ -429,6 +431,7 @@ export const defaultSettings: Settings = {
   ],
   "ShowWheel": true,
   "WheelType": "iracing",
+  "WheelDegrees": 540,
   "ShowGear": true,
   "ShowSpeed": true,
   "ShowGearSpeed": true,

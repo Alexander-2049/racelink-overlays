@@ -159,6 +159,7 @@ export default function App({ overlay }: Readonly<{ overlay: RacelinkOverlay<Set
     drivers,
     referenceCarIdx,
     sessionType: session.type,
+    session,
     playerOnTrack: telemetry.car.isOnTrack,
     options: { rows: Math.max(1, Math.min(Math.round(settings.rows), fit.capacity)), excludePit: settings.excludePit, loneQualify: settings.loneQualify },
   });

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { inputTelemetryComponents } from '../../../../shared/contracts/rCatalog/input-telemetry';
 import type { TelemetryTopic } from '../../../../shared/overlay-api/telemetry';
+import { wheelDegrees } from '../b16a1-common/inputsModel';
 import { useRacingOverlay } from '../model/useRacingOverlay';
 import { cx } from '../r-common/driver/cx';
 import { hexToRgba } from '../r-common/driver/format';
@@ -115,8 +116,13 @@ export default function App() {
   const fontSize = general.fontSize;
   let wheelSize = 7 * fontSize;
   if (lumina) wheelSize = simpleWheel ? 7 * fontSize : 5.5 * fontSize;
-  const steeringDegrees =
-    car.steeringAngleRad === null ? 0 : (car.steeringAngleRad * 180) / Math.PI;
+  // The wheel angle (positive left) comes from iRacing and LMU only; elsewhere
+  // the ratio (-1 left .. 1 right) times half the lock, turned to the same sign.
+  const steeringDegrees = -wheelDegrees(
+    car.steeringAngleRad,
+    car.steering,
+    num(values, 'WheelDegrees', 540),
+  );
   const gearAndSpeed = (
     <div
       className={cx('gearAndSpeed', {

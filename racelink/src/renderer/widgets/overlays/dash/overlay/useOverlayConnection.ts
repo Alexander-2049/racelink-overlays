@@ -39,7 +39,12 @@ const toDashboard = ({ car, controls, fuel, session }: TelemetryTopics): Dashboa
   peakBrakeBias: controls.peakBrakeBias,
   brakeBiasMigration: controls.brakeBiasMigration,
   fuelLevelLiters: fuel.levelLiters,
-  fuelLapsRemaining: fuel.lapsRemaining,
+  // iRacing and LMU only; the fuel calculator covers Assetto Corsa.
+  fuelLapsRemaining:
+    fuel.lapsRemaining ??
+    fuel.calculator?.strategies.last5?.lapsRemaining ??
+    fuel.calculator?.strategies.allLaps?.lapsRemaining ??
+    null,
   fuelPitWindowOpen: fuel.pitWindowOpen,
   distanceToPitEntryMeters: session.pit.distanceToEntryMeters,
 });

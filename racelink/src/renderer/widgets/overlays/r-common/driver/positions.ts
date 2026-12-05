@@ -5,6 +5,7 @@ import type {
 } from '../../../../../shared/overlay-api/fields/session';
 import type { RacingOverlay } from '../../model/useRacingOverlay';
 import { classOrOverallPlace } from '../../model/liveOrder';
+import { relativeSecondsOf, type LapSession } from '../../model/relativeTime';
 import { carBrandOf } from './carBrands';
 import { adjustColorShade, toFixedDown } from './format';
 import { nationalityOfFlair } from './helpers';
@@ -35,6 +36,8 @@ type Context = Readonly<{
   /** Virtual energy left, known for the player's car only. */
   playerVirtualEnergy: number | null;
   options: PositionOptions;
+  /** Lap length for the time to cars where the game reports only the distance. */
+  session?: LapSession;
 }>;
 
 const initial = (value: string): string =>
@@ -193,7 +196,7 @@ const physicalDistance = (driver: DriverTelemetry, imperial: boolean): string | 
 export const toPosition = (driver: DriverTelemetry, context: Context): RPosition => {
   const reference = context.reference;
   const isReference = reference?.carIdx === driver.carIdx;
-  const relativeSeconds = driver.gaps.relativeSeconds;
+  const relativeSeconds = relativeSecondsOf(driver, reference, context.session);
   const relativeLaps = driver.gaps.relativeLaps ?? 0;
   const history = driver.lapHistorySeconds;
   const deltas: (number | null)[] = [];
@@ -391,6 +394,7 @@ export const readPositionData = (
       isTeamRacing: session.isTeamRacing === true,
       playerVirtualEnergy: vehicle.battery.virtualEnergyFraction,
       options,
+      session,
     },
   };
 };

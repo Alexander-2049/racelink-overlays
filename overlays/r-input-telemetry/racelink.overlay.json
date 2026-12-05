@@ -302,6 +302,20 @@
                 }
               },
               {
+                "key": "WheelDegrees",
+                "label": "Wheel turns up to",
+                "type": "number",
+                "min": 90,
+                "max": 1080,
+                "step": 10,
+                "unit": "°",
+                "default": 540,
+                "description": "Lock to lock, in degrees, for games that report only a ratio (Assetto Corsa, AC Rally).",
+                "visibleIf": {
+                  "ShowWheel": true
+                }
+              },
+              {
                 "key": "ShowGear",
                 "label": "Gears",
                 "type": "boolean",
@@ -3988,7 +4002,6 @@
     "tags": [
       "Inputs"
     ],
-    "visibility": "public",
-    "publishedFileId": "3828526444"
+    "visibility": "public"
   }
 }

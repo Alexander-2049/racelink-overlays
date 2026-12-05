@@ -126,9 +126,7 @@
     ]
   },
   "workshop": {
-    "tags": [
-      "Awareness"
-    ],
+    "tags": [],
     "visibility": "public",
     "publishedFileId": "3845473631"
   }
